@@ -120,3 +120,16 @@ export function isAuthenticated() {
 
 export default apiClient;
 
+// CommonJS export for Jest tests
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    login,
+    logout,
+    verifyToken,
+    getStoredAdmin,
+    getToken,
+    isAuthenticated,
+    default: apiClient
+  };
+}
+
