@@ -3,7 +3,12 @@ const app = require('../../server');
 const mysql = require('mysql2/promise');
 const { hashPassword, generateToken } = require('../../src/utils/auth');
 
-describe('Auth Routes Integration Tests', () => {
+// Skip integration tests if database is not available (e.g., in CI without test database)
+const SKIP_INTEGRATION_TESTS = process.env.SKIP_INTEGRATION_TESTS === 'true' || !process.env.DB_HOST;
+
+const describeTest = SKIP_INTEGRATION_TESTS ? describe.skip : describe;
+
+describeTest('Auth Routes Integration Tests', () => {
   let pool;
   let testAdminId;
   let testAdminUsername = 'testadmin';
@@ -11,35 +16,54 @@ describe('Auth Routes Integration Tests', () => {
   let testAdminEmail = 'testadmin@example.com';
 
   beforeAll(async () => {
-    // Create a real database connection for testing
-    pool = mysql.createPool({
-      host: process.env.DB_HOST || 'localhost',
-      user: process.env.DB_USER || 'root',
-      password: process.env.DB_PASSWORD || '',
-      database: process.env.DB_NAME || 'it_infrastructure_test',
-      waitForConnections: true,
-      connectionLimit: 5
-    });
+    try {
+      // Create a real database connection for testing
+      pool = mysql.createPool({
+        host: process.env.DB_HOST || 'localhost',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || '',
+        database: process.env.DB_NAME || 'it_infrastructure_test',
+        waitForConnections: true,
+        connectionLimit: 5
+      });
 
-    // Set pool in app
-    app.locals.pool = pool;
+      // Test connection
+      await pool.execute('SELECT 1');
+      
+      // Set pool in app
+      app.locals.pool = pool;
 
-    // Create test admin
-    const hashedPassword = await hashPassword(testAdminPassword);
-    const [result] = await pool.execute(
-      'INSERT INTO Admin (Username, Email, Password_Hash, Full_Name, Role, Is_Active) VALUES (?, ?, ?, ?, ?, ?)',
-      [testAdminUsername, testAdminEmail, hashedPassword, 'Test Admin', 'Admin', 1]
-    );
-    testAdminId = result.insertId;
+      // Create test admin
+      const hashedPassword = await hashPassword(testAdminPassword);
+      const [result] = await pool.execute(
+        'INSERT INTO Admin (Username, Email, Password_Hash, Full_Name, Role, Is_Active) VALUES (?, ?, ?, ?, ?, ?)',
+        [testAdminUsername, testAdminEmail, hashedPassword, 'Test Admin', 'Admin', 1]
+      );
+      testAdminId = result.insertId;
+    } catch (error) {
+      console.warn('Database connection failed:', error.message);
+      throw error; // Fail fast if DB is required
+    }
   });
 
   afterAll(async () => {
+    if (!pool) {
+      return;
+    }
     // Clean up test admin
-    if (pool && testAdminId) {
-      await pool.execute('DELETE FROM Admin WHERE Admin_ID = ?', [testAdminId]);
+    if (testAdminId) {
+      try {
+        await pool.execute('DELETE FROM Admin WHERE Admin_ID = ?', [testAdminId]);
+      } catch (error) {
+        // Ignore cleanup errors
+      }
     }
     if (pool) {
-      await pool.end();
+      try {
+        await pool.end();
+      } catch (error) {
+        // Ignore cleanup errors
+      }
     }
   });
 
