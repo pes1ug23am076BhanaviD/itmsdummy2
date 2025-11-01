@@ -1,0 +1,11 @@
+{
+  "name": "it-infra-mgmt",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "jest --runInBand",
+    "coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "jest": "^29.0.0"
+  }
+}
