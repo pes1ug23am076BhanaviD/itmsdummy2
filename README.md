@@ -34,36 +34,162 @@ This repository contains the source code and documentation for the IT infrastruc
 ## 🚀 Getting Started
 
 ### Prerequisites
-- [List your prerequisites here]
+- Node.js (v14 or higher)
+- MySQL Server (v8.0 or higher)
+- npm or yarn
 
 ### Installation
-1. Clone the repository
+
+1. **Clone the repository**
    ```bash
    git clone https://github.com/pestechnology/PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers.git
    cd PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers
    ```
 
-2. Install dependencies
+2. **Set up the Database**
+   
+   Create the database using the provided SQL file:
    ```bash
-   # Add your installation commands here
+   mysql -u root -p < database/schema.sql
+   ```
+   
+   Or if using MySQL Workbench, open `database/schema.sql` and execute it.
+
+3. **Configure Backend Environment**
+   
+   Create a `.env` file in the `backend` folder:
+   ```bash
+   cd backend
+   copy .env.example .env
+   ```
+   
+   Edit `backend/.env` and update with your MySQL credentials:
+   ```env
+   DB_HOST=localhost
+   DB_USER=root
+   DB_PASSWORD=your_mysql_password
+   DB_NAME=it_infrastructure
+   PORT=5000
+   JWT_SECRET=your_super_secret_jwt_key_here_change_this
+   NODE_ENV=development
+   ADMIN_DEFAULT_PASSWORD=admin123
    ```
 
-3. Run the application
+4. **Install Dependencies**
    ```bash
-   # Add your run commands here
+   cd backend
+   npm install
    ```
+
+5. **Setup Default Admin User**
+   ```bash
+   # From project root
+   node database/setup-admin.js
+   ```
+   
+   Default credentials:
+   - Username: `admin`
+   - Password: `admin123`
+
+6. **Install Frontend Dependencies**
+   ```bash
+   # From project root
+   cd frontend
+   npm install
+   ```
+
+7. **Run the Application**
+   
+   **Backend:**
+   ```bash
+   # From backend folder
+   npm start
+   # Or for development with auto-reload
+   npm run dev
+   ```
+   The backend server will run on `http://localhost:5000`
+   
+   **Frontend:**
+   ```bash
+   # From frontend folder (in a new terminal)
+   npm run dev
+   ```
+   The frontend will run on `http://localhost:3000`
+   
+   **Or run both simultaneously:**
+   ```bash
+   # Terminal 1 - Backend
+   cd backend && npm run dev
+   
+   # Terminal 2 - Frontend
+   cd frontend && npm run dev
+   ```
+
+### API Endpoints
+
+- `POST /api/auth/login` - Admin login
+- `GET /api/auth/verify` - Verify token and get current admin
+- `POST /api/auth/logout` - Logout
+- `GET /api/health` - Health check
+- `GET /api/admin/dashboard` - Protected admin dashboard (requires authentication)
 
 ## 📁 Project Structure
 
 ```
 PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers/
-├── src/                 # Source code
-├── docs/               # Documentation
-├── tests/              # Test files
-├── .github/            # GitHub workflows and templates
-├── README.md          # This file
-└── ...
+├── backend/                    # Backend API
+│   ├── src/
+│   │   ├── routes/            # API routes
+│   │   ├── middleware/        # Authentication middleware
+│   │   ├── controllers/       # Route controllers
+│   │   └── utils/             # Utility functions (auth, etc.)
+│   ├── tests/
+│   │   ├── unit/              # Unit tests
+│   │   └── integration/       # Integration tests
+│   ├── server.js              # Main server file
+│   └── package.json
+├── frontend/                  # React Frontend
+│   ├── src/
+│   │   ├── components/        # React components (Login, Dashboard, etc.)
+│   │   ├── contexts/          # React contexts (AuthContext)
+│   │   ├── services/          # API services
+│   │   └── __tests__/         # Frontend unit tests
+│   ├── index.html
+│   └── package.json
+├── database/
+│   ├── schema.sql            # Database schema
+│   └── setup-admin.js        # Admin user setup script
+├── src/                      # Legacy source code
+├── tests/                     # Legacy tests
+├── README.md                  # This file
+└── package.json
 ```
+
+## 📋 Story Progress
+
+### ✅ Story 1.1: Implement secure login/logout
+**As an Admin, I want to log in securely so that only authorized users can access the system.**
+
+**Backend:**
+- [x] Backend authentication routes (`/api/auth/login`, `/api/auth/logout`, `/api/auth/verify`)
+- [x] JWT token generation and verification
+- [x] Password hashing with bcrypt
+- [x] Protected route middleware
+- [x] Unit tests for all utility functions
+- [x] Unit tests for controller functions
+- [x] Unit tests for middleware
+- [x] Integration tests for API endpoints
+- [x] Database schema for Admin table
+- [x] Admin setup script
+
+**Frontend:**
+- [x] React login page with modern UI
+- [x] Authentication context and state management
+- [x] Protected routes
+- [x] Logout functionality
+- [x] Dashboard page
+- [x] Token-based authentication
+- [x] Unit tests for authentication service
 
 ## 🛠️ Development Guidelines
 
@@ -97,13 +223,55 @@ Follow conventional commit format:
 
 ## 🧪 Testing
 
+### Backend Tests
+
+From the `backend` folder:
+
 ```bash
-# Run tests
+# Run all tests
 npm test
+
+# Run unit tests only
+npm run test:unit
+
+# Run integration tests only
+npm run test:integration
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with coverage report
+npm test -- --coverage
+```
+
+### Frontend Tests
+
+From the `frontend` folder:
+
+```bash
+# Run all tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
 
 # Run tests with coverage
 npm run test:coverage
 ```
+
+### Test Coverage
+
+Story 1.1 includes comprehensive unit tests for:
+
+**Backend:**
+- ✅ Authentication utility functions (token generation, password hashing, etc.)
+- ✅ Authentication controller functions (login, verify)
+- ✅ Authentication middleware (token verification)
+- ✅ Integration tests for all API endpoints
+
+**Frontend:**
+- ✅ Authentication service functions
+- ✅ Component rendering tests
 
 ## 📄 License
 
