@@ -1,9 +1,9 @@
 import unittest
 from datetime import datetime, timedelta
+# Changed import from relative to absolute to fix ImportError
 from app import create_app, db
-from app.models import Asset
-# Import the specific function we are testing
-from app.scheduler import get_expiring_warranties 
+from app.models import Asset, SoftwareLicense 
+from app.scheduler import get_expiring_warranties, get_expiring_licenses
 
 class SchedulerTestCase(unittest.TestCase):
     """
@@ -41,53 +41,65 @@ class SchedulerTestCase(unittest.TestCase):
         db.session.add(asset)
         db.session.commit()
         
-        # We must return the instance retrieved from the database to fix object identity mismatch
+        # Return the instance retrieved from the database to fix object identity mismatch
         return db.session.get(Asset, asset.id)
 
+    def _create_license(self, name, expiry_days_from_now):
+        """Helper to create and commit a license with a specific expiry date."""
+        expiry_date = datetime.utcnow().date() + timedelta(days=expiry_days_from_now)
+        
+        license = SoftwareLicense(
+            software_name=name,
+            license_key=f"KEY-{name}",
+            expiry_date=expiry_date
+        )
+        db.session.add(license)
+        db.session.commit()
+        return db.session.get(SoftwareLicense, license.id)
 
+
+    # --- Tests for Story 2.3 (Asset Warranty) ---
     def test_1_expiring_assets_are_collected(self):
         """Tests that assets expiring within the 30-day window are found."""
-        # Setup: Create assets (Asset1 is found, Asset3 is too far out)
-        asset1 = self._create_asset("Laptop_A", 30)
-        asset2 = self._create_asset("Monitor_B", 15)
-        self._create_asset("Far_Future_Z", 35) # Should be ignored
+        self._create_asset("Laptop_A", 30)
+        self._create_asset("Monitor_B", 15)
         
-        # Action: Run the scheduler logic (30-day threshold)
         expiring = get_expiring_warranties(self.app, days=30)
-        
-        # Assertion: Check that both assets were found
-        self.assertEqual(len(expiring), 2)
-        # Use simple name check instead of object comparison for safety, though the object identity issue is fixed
         asset_names = [a.name for a in expiring]
+
+        self.assertEqual(len(expiring), 2)
         self.assertIn("Laptop_A", asset_names)
         self.assertIn("Monitor_B", asset_names)
 
 
     def test_2_non_expiring_assets_are_ignored(self):
         """Tests that assets expiring outside the window are ignored."""
-        # Asset 1: Expires far in the future (31 days - SHOULD BE IGNORED)
         self._create_asset("Server_C", 31) 
-        
-        # Asset 2: Expires exactly on the threshold (30 days - SHOULD BE FOUND)
         self._create_asset("Router_D", 30)
         
-        # Action: Run the scheduler logic
         expiring = get_expiring_warranties(self.app, days=30)
 
-        # Assertion: Only one asset should be found
         self.assertEqual(len(expiring), 1)
         self.assertEqual(expiring[0].name, "Router_D")
 
 
     def test_3_null_warranty_is_ignored(self):
         """Tests that assets with NULL warranty dates are ignored."""
-        # Asset 1: No warranty date set
         asset = Asset(name="Null_Warranty", serial_number="SN-Null", purchase_date=datetime.utcnow().date())
         db.session.add(asset)
         db.session.commit()
 
-        # Action: Run the scheduler logic
         expiring = get_expiring_warranties(self.app, days=30)
-        
-        # Assertion: Should find 0 assets
         self.assertEqual(len(expiring), 0)
+
+
+    # --- Tests for Story 4.2 (License Expiry) ---
+    def test_4_expiring_licenses_are_collected(self):
+        """Tests that licenses expiring within the 30-day window are found (Story 4.2)."""
+        self._create_license("MS_Office", 30)
+        self._create_license("SQL_Server", 31) # Should be ignored
+        
+        expiring = get_expiring_licenses(self.app, days=30)
+        
+        self.assertEqual(len(expiring), 1)
+        self.assertEqual(expiring[0].software_name, "MS_Office")
