@@ -10,7 +10,7 @@
 async function createRole(pool, roleName, description, permissions = {}) {
   // Validation
   if (!roleName || typeof roleName !== 'string' || roleName.trim().length === 0) {
-    throw new Error('Role name is required and must be a non-empty string');
+    throw new Error('Role name is required');
   }
 
   if (roleName.length > 50) {
@@ -151,7 +151,7 @@ async function assignRoleToUser(pool, userId, roleId, assignedBy) {
   }
 
   if (!assignedBy || typeof assignedBy !== 'number') {
-    throw new Error('Valid admin ID is required for assignment');
+    throw new Error('Valid admin ID is required');
   }
 
   // Check if user exists
