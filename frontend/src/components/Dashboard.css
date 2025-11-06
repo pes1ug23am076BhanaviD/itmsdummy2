@@ -117,12 +117,6 @@
   border-bottom: none;
 }
 
-.welcome-card p {
-  color: #666;
-  font-size: 18px;
-  margin-bottom: 20px;
-}
-
 .quick-actions {
   display: flex;
   gap: 16px;
@@ -146,4 +140,3 @@
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
 }
-
