@@ -1,10 +1,12 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import { login as loginService, logout as logoutService, verifyToken, getStoredAdmin, isAuthenticated } from '../services/authService';
+import { getAdminModules } from '../services/moduleService';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [admin, setAdmin] = useState(null);
+  const [modules, setModules] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -19,9 +21,18 @@ export function AuthProvider({ children }) {
           // Verify token is still valid
           try {
             await verifyToken();
+            // Fetch modules for the admin
+            try {
+              const modulesData = await getAdminModules();
+              setModules(modulesData.modules || []);
+            } catch (err) {
+              console.error('Error fetching modules:', err);
+              setModules([]);
+            }
           } catch (err) {
             // Token invalid, clear storage
             setAdmin(null);
+            setModules([]);
             localStorage.removeItem('token');
             localStorage.removeItem('admin');
           }
@@ -42,6 +53,16 @@ export function AuthProvider({ children }) {
       setError(null);
       const response = await loginService(username, password);
       setAdmin(response.admin);
+      
+      // Fetch modules for the admin
+      try {
+        const modulesData = await getAdminModules();
+        setModules(modulesData.modules || []);
+      } catch (err) {
+        console.error('Error fetching modules:', err);
+        setModules([]);
+      }
+      
       // Force a small delay to ensure state is updated before navigation
       await new Promise(resolve => setTimeout(resolve, 100));
       return response;
@@ -56,12 +77,14 @@ export function AuthProvider({ children }) {
       await logoutService();
     } finally {
       setAdmin(null);
+      setModules([]);
       setError(null);
     }
   };
 
   const value = {
     admin,
+    modules,
     loading,
     error,
     login,

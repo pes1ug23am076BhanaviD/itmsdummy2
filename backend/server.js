@@ -96,6 +96,10 @@ app.get('/', (req, res) => {
         getUserRoles: 'GET /api/roles/user/:userId',
         remove: 'DELETE /api/roles/assign/:userId/:roleId'
       },
+      modules: {
+        getAdminModules: 'GET /api/modules/admin',
+        getUserModules: 'GET /api/modules/user/:userId'
+      },
       dashboard: 'GET /api/admin/dashboard'
     }
   });
@@ -107,6 +111,9 @@ app.use('/api/auth', authRoutes);
 
 const roleRoutes = require('./src/routes/role.routes');
 app.use('/api/roles', roleRoutes);
+
+const moduleRoutes = require('./src/routes/module.routes');
+app.use('/api/modules', moduleRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {

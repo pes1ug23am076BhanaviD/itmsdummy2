@@ -151,6 +151,10 @@ This repository contains the source code and documentation for the IT infrastruc
 - `GET /api/roles/user/:userId` - Get all roles assigned to a user (requires authentication)
 - `DELETE /api/roles/assign/:userId/:roleId` - Remove a role assignment (requires authentication)
 
+**Modules:**
+- `GET /api/modules/admin` - Get accessible modules for current admin (requires authentication)
+- `GET /api/modules/user/:userId` - Get accessible modules for a user (requires authentication)
+
 **Other:**
 - `GET /api/health` - Health check
 - `GET /api/admin/dashboard` - Protected admin dashboard (requires authentication)
@@ -231,6 +235,30 @@ PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers/
 - [x] Role listing and display
 - [x] Permission management UI
 - [x] Role service for API integration
+
+### ✅ Story 1.3: Restrict IT Staff to limited modules
+**As an IT Staff, I want to view only modules assigned to me so that my interface is simplified.**
+
+**Backend:**
+- [x] Module controller to get accessible modules for users and admins
+- [x] Module access middleware to check module permissions
+- [x] Module routes (`/api/modules/*`)
+- [x] Updated role setup to include module permissions
+- [x] IT Staff role configured with limited modules (assets, licenses, reports)
+- [x] Unit tests for module controller
+- [x] Unit tests for module access middleware
+
+**Frontend:**
+- [x] Module service for API calls
+- [x] Updated AuthContext to fetch and store user modules
+- [x] Updated Dashboard to show only accessible modules
+- [x] Module filtering based on user role permissions
+- [x] UI to display available modules with descriptions
+
+**Test Coverage:**
+- ✅ Unit tests for module controller (getUserModules, getAdminModules)
+- ✅ Unit tests for module access middleware
+- ✅ Error handling tests (invalid IDs, missing permissions)
 
 ## 🛠️ Development Guidelines
 

@@ -3,8 +3,23 @@ import { useAuth } from '../contexts/AuthContext';
 import './Dashboard.css';
 
 export default function Dashboard() {
-  const { admin, logout } = useAuth();
+  const { admin, modules, logout } = useAuth();
   const navigate = useNavigate();
+
+  // Define all available modules with their routes and descriptions
+  const allModules = {
+    assets: { name: 'Assets', route: '/assets', description: 'Manage IT assets' },
+    licenses: { name: 'Licenses', route: '/licenses', description: 'Manage software licenses' },
+    users: { name: 'Users', route: '/users', description: 'Manage users' },
+    roles: { name: 'Roles', route: '/roles', description: 'Manage roles and permissions' },
+    reports: { name: 'Reports', route: '/reports', description: 'View reports and analytics' },
+    settings: { name: 'Settings', route: '/settings', description: 'System settings' }
+  };
+
+  // Filter modules based on user's access
+  const accessibleModules = modules.length > 0 
+    ? modules.map(module => allModules[module]).filter(Boolean)
+    : Object.values(allModules); // If no modules specified, show all (for backward compatibility)
 
   const handleLogout = async () => {
     await logout();
@@ -50,16 +65,25 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="welcome-card">
-          <h2>Quick Actions</h2>
-          <div className="quick-actions">
-            <button 
-              onClick={() => navigate('/roles')} 
-              className="action-button"
-            >
-              Manage Roles
-            </button>
-          </div>
+        <div className="action-cards">
+          <h2>Available Modules</h2>
+          {accessibleModules.length === 0 ? (
+            <p className="no-modules">No modules available. Please contact your administrator.</p>
+          ) : (
+            <div className="modules-grid">
+              {accessibleModules.map((module, index) => (
+                <div 
+                  key={index} 
+                  className="action-card" 
+                  onClick={() => navigate(module.route)}
+                >
+                  <h3>{module.name}</h3>
+                  <p>{module.description}</p>
+                  <button className="action-button">Access Module →</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
