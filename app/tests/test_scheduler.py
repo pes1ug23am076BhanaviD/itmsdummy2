@@ -1,9 +1,10 @@
 import unittest
 from datetime import datetime, timedelta
-# Changed import from relative to absolute to fix ImportError
+# --- FIXED IMPORTS ---
 from app import create_app, db
 from app.models import Asset, SoftwareLicense 
 from app.scheduler import get_expiring_warranties, get_expiring_licenses
+# ---------------------
 
 class SchedulerTestCase(unittest.TestCase):
     """
@@ -96,9 +97,32 @@ class SchedulerTestCase(unittest.TestCase):
     def test_4_expiring_licenses_are_collected(self):
         """Tests that licenses expiring within the 30-day window are found (Story 4.2)."""
         self._create_license("MS_Office", 30)
-        self._create_license("SQL_Server", 31) # Should be ignored
+        self._create_license("SQL_Server", 31) 
         
         expiring = get_expiring_licenses(self.app, days=30)
         
         self.assertEqual(len(expiring), 1)
         self.assertEqual(expiring[0].software_name, "MS_Office")
+        
+    # --- Tests for Story 4.3 (Unauthorized Software) ---
+    def test_5_unauthorized_software_is_flagged(self):
+        """Tests that non-compliant software is flagged correctly (Story 4.3)."""
+        # Authorized Software (Should be ignored)
+        self._create_license("MS Office", 100)
+        self._create_license("VS Code", 50)
+
+        # Unauthorized Software (Should be flagged)
+        self._create_license("Torrent Downloader", 50)
+        self._create_license("Random Game", 10)
+        
+        from app.scheduler import get_unauthorized_software
+        
+        # Action: Run the compliance check
+        unauthorized = get_unauthorized_software(self.app)
+        
+        # Assertion: Check that exactly two unauthorized items were found
+        self.assertEqual(len(unauthorized), 2)
+        
+        names = {lic.software_name for lic in unauthorized}
+        self.assertIn("Torrent Downloader", names)
+        self.assertIn("Random Game", names)
