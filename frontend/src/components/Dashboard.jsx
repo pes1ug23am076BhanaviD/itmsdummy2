@@ -49,6 +49,18 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+
+        <div className="welcome-card">
+          <h2>Quick Actions</h2>
+          <div className="quick-actions">
+            <button 
+              onClick={() => navigate('/roles')} 
+              className="action-button"
+            >
+              Manage Roles
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
