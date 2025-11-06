@@ -1,7 +1,8 @@
+require('dotenv').config({ path: './backend/.env' });
 const request = require('supertest');
 const app = require('../../server');
 const mysql = require('mysql2/promise');
-const { generateToken } = require('../../src/utils/auth');
+const { generateToken, hashPassword } = require('../../src/utils/auth');
 
 const SKIP_INTEGRATION_TESTS = process.env.SKIP_INTEGRATION_TESTS === 'true' || !process.env.DB_HOST;
 const describeTest = SKIP_INTEGRATION_TESTS ? describe.skip : describe;
@@ -30,7 +31,6 @@ describeTest('Dashboard Controller Integration Tests', () => {
     if (rows.length > 0) {
       testAdminId = rows[0].Admin_ID;
     } else {
-      const { hashPassword } = require('../../src/utils/auth');
       const hashedPassword = await hashPassword('testpassword123');
       const [res] = await pool.execute(
         'INSERT INTO Admin (Username, Email, Password_Hash, Full_Name, Role, Is_Active) VALUES (?, ?, ?, ?, ?, ?)',

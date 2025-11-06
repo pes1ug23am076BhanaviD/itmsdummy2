@@ -62,7 +62,9 @@ async function initDatabase() {
 }
 
 // Initialize database
-initDatabase();
+if (process.env.NODE_ENV !== 'test') {
+  initDatabase();
+}
 
 // Routes
 const authRoutes = require('./src/routes/auth.routes');

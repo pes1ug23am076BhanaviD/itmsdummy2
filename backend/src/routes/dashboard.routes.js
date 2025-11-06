@@ -1,7 +1,16 @@
-// src/routes/dashboard.routes.js
 const express = require("express");
 const router = express.Router();
 const dashboardController = require("../controllers/dashboard.controller");
+
+// Middleware to log overall dashboard API time
+router.use(async (req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`Dashboard route "${req.originalUrl}" responded in ${duration}ms`);
+  });
+  next();
+});
 
 // Dashboard endpoints
 router.get("/assets", dashboardController.getAssets);
