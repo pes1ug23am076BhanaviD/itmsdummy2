@@ -5,3 +5,9 @@ __pycache__/
 node_modules/
 coverage/
 htmlcov/
+# Python environment and cache
+venv/
+__pycache__/
+*.pyc
+*.sqlite
+*.db
