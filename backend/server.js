@@ -83,9 +83,19 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     endpoints: {
       health: '/api/health',
-      login: 'POST /api/auth/login',
-      verify: 'GET /api/auth/verify',
-      logout: 'POST /api/auth/logout',
+      auth: {
+        login: 'POST /api/auth/login',
+        verify: 'GET /api/auth/verify',
+        logout: 'POST /api/auth/logout'
+      },
+      roles: {
+        create: 'POST /api/roles',
+        list: 'GET /api/roles',
+        get: 'GET /api/roles/:roleId',
+        assign: 'POST /api/roles/assign',
+        getUserRoles: 'GET /api/roles/user/:userId',
+        remove: 'DELETE /api/roles/assign/:userId/:roleId'
+      },
       dashboard: 'GET /api/admin/dashboard'
     }
   });
@@ -94,6 +104,9 @@ app.get('/', (req, res) => {
 // Routes
 const authRoutes = require('./src/routes/auth.routes');
 app.use('/api/auth', authRoutes);
+
+const roleRoutes = require('./src/routes/role.routes');
+app.use('/api/roles', roleRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {
