@@ -47,7 +47,7 @@ describe('Role Controller', () => {
     test('should throw error if role already exists', async () => {
       mockExecute.mockResolvedValueOnce([[{ Role_ID: 1 }]]); // Role exists
 
-      await expect(createRole(mockPool, 'Existing Role', 'Description', {})).rejects.toThrow('Role already exists');
+      await expect(createRole(mockPool, 'Existing Role', 'Description', {})).rejects.toThrow('Role with this name already exists');
     });
   });
 
@@ -112,14 +112,22 @@ describe('Role Controller', () => {
 
   describe('assignRoleToUser', () => {
     test('should assign role to user successfully', async () => {
-      const mockUser = { User_ID: 1 };
-      const mockRole = { Role_ID: 1 };
+      const mockUser = { User_ID: 1, Username: 'testuser', Full_Name: 'Test User' };
+      const mockRole = { Role_ID: 1, Role_Name: 'Admin' };
+      const mockAssignment = {
+        User_Role_ID: 1,
+        User_ID: 1,
+        Role_ID: 1,
+        Assigned_By: 1,
+        Assigned_At: new Date()
+      };
 
       mockExecute
         .mockResolvedValueOnce([[mockUser]]) // User exists
         .mockResolvedValueOnce([[mockRole]]) // Role exists
         .mockResolvedValueOnce([[]]) // Not assigned yet
-        .mockResolvedValueOnce([{}]); // Insert assignment
+        .mockResolvedValueOnce([{ insertId: 1 }]) // Insert
+        .mockResolvedValueOnce([[mockAssignment]]); // Get assignment
 
       const result = await assignRoleToUser(mockPool, 1, 1, 1);
 
@@ -130,17 +138,17 @@ describe('Role Controller', () => {
     test('should throw error if user not found', async () => {
       mockExecute.mockResolvedValueOnce([[]]); // User doesn't exist
 
-      await expect(assignRoleToUser(mockPool, 999, 1, 1)).rejects.toThrow('User not found');
+      await expect(assignRoleToUser(mockPool, 999, 1, 1)).rejects.toThrow('User not found or inactive');
     });
 
     test('should throw error if role not found', async () => {
-      const mockUser = { User_ID: 1 };
+      const mockUser = { User_ID: 1, Username: 'testuser', Full_Name: 'Test User' };
 
       mockExecute
         .mockResolvedValueOnce([[mockUser]])
         .mockResolvedValueOnce([[]]); // Role doesn't exist
 
-      await expect(assignRoleToUser(mockPool, 1, 999, 1)).rejects.toThrow('Role not found');
+      await expect(assignRoleToUser(mockPool, 1, 999, 1)).rejects.toThrow('Role not found or inactive');
     });
   });
 
@@ -148,7 +156,11 @@ describe('Role Controller', () => {
     test('should return user roles', async () => {
       const mockRoles = [
         {
+          User_Role_ID: 1,
+          User_ID: 1,
           Role_ID: 1,
+          Assigned_By: 1,
+          Assigned_At: new Date(),
           Role_Name: 'Admin',
           Description: 'Admin role',
           Permissions: JSON.stringify({})

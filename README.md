@@ -97,10 +97,10 @@ This repository contains the source code and documentation for the IT infrastruc
    node database/setup-roles.js
    ```
    
-   This will create three default roles:
-   - Admin (Full system administration access)
-   - IT Staff (IT infrastructure management permissions)
-   - Employee (Basic employee access)
+   This creates three default roles:
+   - **Admin** - Full system administration access
+   - **IT Staff** - IT infrastructure management permissions
+   - **Employee** - Basic employee access
 
 7. **Install Frontend Dependencies**
    ```bash
@@ -146,10 +146,11 @@ This repository contains the source code and documentation for the IT infrastruc
 **Roles:**
 - `POST /api/roles` - Create a new role (requires authentication)
 - `GET /api/roles` - Get all roles (requires authentication)
-- `GET /api/roles/:roleId` - Get role by ID (requires authentication)
-- `POST /api/roles/assign` - Assign role to user (requires authentication)
-- `GET /api/roles/user/:userId` - Get user roles (requires authentication)
-- `DELETE /api/roles/assign/:userId/:roleId` - Remove role from user (requires authentication)
+- `GET /api/roles/:roleId` - Get a single role by ID (requires authentication)
+- `GET /api/roles/user/employee/:employeeId` - Find user by employee ID (requires authentication)
+- `POST /api/roles/assign` - Assign a role to a user (requires authentication, accepts userId or employeeId)
+- `GET /api/roles/user/:userId` - Get all roles assigned to a user (requires authentication)
+- `DELETE /api/roles/assign/:userId/:roleId` - Remove a role assignment (requires authentication)
 
 **Other:**
 - `GET /api/health` - Health check
@@ -213,6 +214,24 @@ PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers/
 - [x] Dashboard page
 - [x] Token-based authentication
 - [x] Unit tests for authentication service
+
+### ✅ Story 1.2: Create & assign roles (Admin, IT Staff, Employee)
+**As an Admin, I want to create and assign roles (Admin, IT Staff, Employee) so that users have appropriate permissions.**
+
+**Backend:**
+- [x] Database schema for Role, User, and User_Role tables
+- [x] Role controller with create, list, get, assign, and remove functions
+- [x] Role API routes (`/api/roles`, `/api/roles/assign`, etc.)
+- [x] Unit tests for all role controller functions
+- [x] Integration tests for role API endpoints
+- [x] Role setup script for default roles
+
+**Frontend:**
+- [x] Role management component with create role form
+- [x] Role assignment interface
+- [x] Role listing and display
+- [x] Permission management UI
+- [x] Role service for API integration
 
 ## 🛠️ Development Guidelines
 

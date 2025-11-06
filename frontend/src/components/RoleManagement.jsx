@@ -1,16 +1,24 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { createRole, getAllRoles, assignRoleToUser } from '../services/roleService';
+import { useAuth } from '../contexts/AuthContext';
+import {
+  createRole,
+  getAllRoles,
+  findUserByEmployeeId,
+  assignRoleToUser,
+  getUserRoles,
+  removeRoleFromUser
+} from '../services/roleService';
 import './RoleManagement.css';
 
 export default function RoleManagement() {
-  const navigate = useNavigate();
+  const { admin } = useAuth();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [activeTab, setActiveTab] = useState('create'); // 'create' or 'assign'
+  const [activeTab, setActiveTab] = useState('roles'); // 'roles' or 'assign'
 
+  // Form states
   const [newRole, setNewRole] = useState({
     roleName: '',
     description: '',
@@ -18,28 +26,54 @@ export default function RoleManagement() {
       manage_users: false,
       manage_roles: false,
       manage_infrastructure: false,
-      view_reports: false
+      view_reports: false,
+      manage_settings: false
     }
   });
 
   const [assignment, setAssignment] = useState({
-    userId: '',
+    employeeId: '',
     roleId: ''
   });
 
+  const [foundUser, setFoundUser] = useState(null);
+  const [searching, setSearching] = useState(false);
+
   useEffect(() => {
-    loadRoles();
+    loadData();
   }, []);
 
-  const loadRoles = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      const data = await getAllRoles();
-      setRoles(data.roles || []);
+      setError('');
+      const rolesData = await getAllRoles();
+      setRoles(rolesData.roles || []);
     } catch (err) {
-      setError(err.message || 'Failed to load roles');
+      setError(err.message || 'Failed to load data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSearchEmployee = async () => {
+    if (!assignment.employeeId || assignment.employeeId.trim() === '') {
+      setError('Please enter an employee ID');
+      setFoundUser(null);
+      return;
+    }
+
+    try {
+      setSearching(true);
+      setError('');
+      const result = await findUserByEmployeeId(assignment.employeeId.trim());
+      setFoundUser(result.user);
+      setSuccess(`User found: ${result.user.fullName}`);
+    } catch (err) {
+      setError(err.message || 'User not found');
+      setFoundUser(null);
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -58,10 +92,11 @@ export default function RoleManagement() {
           manage_users: false,
           manage_roles: false,
           manage_infrastructure: false,
-          view_reports: false
+          view_reports: false,
+          manage_settings: false
         }
       });
-      loadRoles();
+      loadData();
     } catch (err) {
       setError(err.message || 'Failed to create role');
     }
@@ -72,15 +107,21 @@ export default function RoleManagement() {
     setError('');
     setSuccess('');
 
-    if (!assignment.userId || !assignment.roleId) {
-      setError('Please select both user and role');
+    if (!foundUser) {
+      setError('Please search and find a user by employee ID first');
+      return;
+    }
+
+    if (!assignment.roleId) {
+      setError('Please select a role');
       return;
     }
 
     try {
-      await assignRoleToUser(parseInt(assignment.userId), parseInt(assignment.roleId));
-      setSuccess('Role assigned successfully!');
-      setAssignment({ userId: '', roleId: '' });
+      await assignRoleToUser(null, parseInt(assignment.roleId), assignment.employeeId);
+      setSuccess(`Role assigned successfully to ${foundUser.fullName}!`);
+      setAssignment({ employeeId: '', roleId: '' });
+      setFoundUser(null);
     } catch (err) {
       setError(err.message || 'Failed to assign role');
     }
@@ -103,13 +144,8 @@ export default function RoleManagement() {
   return (
     <div className="role-management-container">
       <div className="role-management-header">
-        <div>
-          <h1>Role Management</h1>
-          <p>Create and assign roles to users</p>
-        </div>
-        <button onClick={() => navigate('/dashboard')} className="back-button">
-          Back to Dashboard
-        </button>
+        <h1>Role Management</h1>
+        <p>Create and assign roles to users</p>
       </div>
 
       {error && <div className="error-message">{error}</div>}
@@ -117,20 +153,20 @@ export default function RoleManagement() {
 
       <div className="tabs">
         <button
-          className={`tab ${activeTab === 'create' ? 'active' : ''}`}
-          onClick={() => setActiveTab('create')}
+          className={`tab ${activeTab === 'roles' ? 'active' : ''}`}
+          onClick={() => setActiveTab('roles')}
         >
-          Create Role
+          Manage Roles
         </button>
         <button
           className={`tab ${activeTab === 'assign' ? 'active' : ''}`}
           onClick={() => setActiveTab('assign')}
         >
-          Assign Role
+          Assign Roles
         </button>
       </div>
 
-      {activeTab === 'create' && (
+      {activeTab === 'roles' && (
         <div className="role-management-content">
           <div className="create-role-section">
             <h2>Create New Role</h2>
@@ -154,7 +190,7 @@ export default function RoleManagement() {
                   id="description"
                   value={newRole.description}
                   onChange={(e) => setNewRole({ ...newRole, description: e.target.value })}
-                  placeholder="Describe the role"
+                  placeholder="Describe the role's purpose and responsibilities"
                   rows={3}
                 />
               </div>
@@ -169,7 +205,7 @@ export default function RoleManagement() {
                         checked={newRole.permissions[permission]}
                         onChange={() => togglePermission(permission)}
                       />
-                      <span>{permission.replace(/_/g, ' ')}</span>
+                      <span>{permission.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
                     </label>
                   ))}
                 </div>
@@ -182,7 +218,7 @@ export default function RoleManagement() {
           </div>
 
           <div className="roles-list-section">
-            <h2>Existing Roles ({roles.length})</h2>
+            <h2>Existing Roles</h2>
             {roles.length === 0 ? (
               <p className="no-data">No roles found. Create your first role above.</p>
             ) : (
@@ -204,6 +240,9 @@ export default function RoleManagement() {
                         )}
                       </ul>
                     </div>
+                    <div className="role-meta">
+                      <span>Created: {new Date(role.createdAt).toLocaleDateString()}</span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -216,18 +255,55 @@ export default function RoleManagement() {
         <div className="role-management-content">
           <div className="assign-role-section">
             <h2>Assign Role to User</h2>
-            <p className="hint">Note: User management will be implemented in a future story. For now, you can create roles.</p>
             <form onSubmit={handleAssignRole} className="role-form">
               <div className="form-group">
-                <label htmlFor="userId">User ID *</label>
-                <input
-                  type="number"
-                  id="userId"
-                  value={assignment.userId}
-                  onChange={(e) => setAssignment({ ...assignment, userId: e.target.value })}
-                  placeholder="Enter user ID"
-                  required
-                />
+                <label htmlFor="employeeId">Employee ID *</label>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input
+                    type="text"
+                    id="employeeId"
+                    value={assignment.employeeId}
+                    onChange={(e) => {
+                      setAssignment({ ...assignment, employeeId: e.target.value });
+                      setFoundUser(null);
+                      setError('');
+                    }}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter' && !searching && assignment.employeeId.trim()) {
+                        e.preventDefault();
+                        handleSearchEmployee();
+                      }
+                    }}
+                    placeholder="Enter employee ID (e.g., EMP001)"
+                    required
+                    style={{ flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSearchEmployee}
+                    disabled={searching || !assignment.employeeId.trim()}
+                    className="search-button"
+                  >
+                    {searching ? 'Searching...' : 'Search'}
+                  </button>
+                </div>
+                {foundUser && (
+                  <div className="user-info-card" style={{
+                    marginTop: '12px',
+                    padding: '12px',
+                    background: '#f0f7ff',
+                    border: '1px solid #4a90e2',
+                    borderRadius: '6px'
+                  }}>
+                    <h4 style={{ margin: '0 0 8px 0', color: '#333' }}>User Found:</h4>
+                    <p style={{ margin: '4px 0', color: '#666' }}><strong>Name:</strong> {foundUser.fullName}</p>
+                    <p style={{ margin: '4px 0', color: '#666' }}><strong>Username:</strong> {foundUser.username}</p>
+                    <p style={{ margin: '4px 0', color: '#666' }}><strong>Email:</strong> {foundUser.email}</p>
+                    {foundUser.department && (
+                      <p style={{ margin: '4px 0', color: '#666' }}><strong>Department:</strong> {foundUser.department}</p>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -237,6 +313,7 @@ export default function RoleManagement() {
                   value={assignment.roleId}
                   onChange={(e) => setAssignment({ ...assignment, roleId: e.target.value })}
                   required
+                  disabled={!foundUser}
                 >
                   <option value="">Select a role</option>
                   {roles.map((role) => (
@@ -247,7 +324,7 @@ export default function RoleManagement() {
                 </select>
               </div>
 
-              <button type="submit" className="submit-button">
+              <button type="submit" className="submit-button" disabled={!foundUser || !assignment.roleId}>
                 Assign Role
               </button>
             </form>

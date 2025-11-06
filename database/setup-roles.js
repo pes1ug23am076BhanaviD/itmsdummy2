@@ -6,6 +6,7 @@ async function setupRoles() {
   let connection;
 
   try {
+    // Create database connection
     connection = await mysql.createConnection({
       host: process.env.DB_HOST || 'localhost',
       user: process.env.DB_USER || 'root',
@@ -16,26 +17,47 @@ async function setupRoles() {
 
     console.log('Connected to database');
 
-    // Default roles
+    // Default roles to create
     const defaultRoles = [
       {
         name: 'Admin',
-        description: 'Full system administration access',
-        permissions: { manage_users: true, manage_roles: true, manage_infrastructure: true }
+        description: 'Full system administration access with all permissions',
+        permissions: {
+          manage_users: true,
+          manage_roles: true,
+          manage_infrastructure: true,
+          view_reports: true,
+          manage_settings: true,
+          modules: ['assets', 'licenses', 'users', 'roles', 'reports', 'settings']
+        }
       },
       {
         name: 'IT Staff',
         description: 'IT infrastructure management permissions',
-        permissions: { manage_infrastructure: true, view_reports: true }
+        permissions: {
+          manage_users: false,
+          manage_roles: false,
+          manage_infrastructure: true,
+          view_reports: true,
+          manage_settings: false,
+          modules: ['assets', 'licenses', 'reports']
+        }
       },
       {
         name: 'Employee',
-        description: 'Basic employee access',
-        permissions: {}
+        description: 'Basic employee access with limited permissions',
+        permissions: {
+          manage_users: false,
+          manage_roles: false,
+          manage_infrastructure: false,
+          view_reports: false,
+          manage_settings: false,
+          modules: []
+        }
       }
     ];
 
-    // Insert or update roles
+    // Insert or update default roles
     for (const role of defaultRoles) {
       const [existing] = await connection.execute(
         'SELECT Role_ID FROM Role WHERE Role_Name = ?',
@@ -48,6 +70,7 @@ async function setupRoles() {
           'UPDATE Role SET Description = ?, Permissions = ?, Is_Active = 1 WHERE Role_Name = ?',
           [role.description, JSON.stringify(role.permissions), role.name]
         );
+        console.log(`Role "${role.name}" updated successfully!`);
       } else {
         await connection.execute(
           'INSERT INTO Role (Role_Name, Description, Permissions, Is_Active) VALUES (?, ?, ?, ?)',
@@ -58,6 +81,10 @@ async function setupRoles() {
     }
 
     console.log('\n✅ Default roles setup completed!');
+    console.log('\nAvailable roles:');
+    defaultRoles.forEach(role => {
+      console.log(`  - ${role.name}: ${role.description}`);
+    });
 
   } catch (error) {
     console.error('Error setting up roles:', error.message);
@@ -65,6 +92,7 @@ async function setupRoles() {
   } finally {
     if (connection) {
       await connection.end();
+      console.log('\nDatabase connection closed');
     }
   }
 }

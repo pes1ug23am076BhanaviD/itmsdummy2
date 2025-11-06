@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS Admin (
     Updated_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Role Table - Stores available roles (Admin, IT Staff, Employee)
+-- Role Table - Stores available roles in the system
 CREATE TABLE IF NOT EXISTS Role (
     Role_ID INT PRIMARY KEY AUTO_INCREMENT,
     Role_Name VARCHAR(50) NOT NULL UNIQUE,
@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS User (
     Updated_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- User_Role Table - Links users to their roles
+-- User_Role Table - Many-to-many relationship between Users and Roles
 CREATE TABLE IF NOT EXISTS User_Role (
     User_Role_ID INT PRIMARY KEY AUTO_INCREMENT,
     User_ID INT NOT NULL,
