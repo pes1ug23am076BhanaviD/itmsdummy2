@@ -1,11 +1,11 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime
 
-# Import the necessary components from the package
+# Import the necessary components
 from . import db
 from .models import Asset
 
-# Define a Blueprint for the asset routes
+# --- 1. BLUEPRINT DEFINITION (MUST BE FIRST) ---
 asset_bp = Blueprint('assets', __name__)
 
 # --- Helper Function for Date Validation (Used by Create and Update) ---
@@ -13,7 +13,7 @@ def validate_asset_data(data, existing_purchase_date=None, purchase_date_require
     """Handles date validation and checks business logic."""
     errors = {}
     
-    # 1. Determine the effective Purchase Date (must be set either by input or existing data)
+    # 1. Determine the effective Purchase Date
     effective_purchase_date = existing_purchase_date
     purchase_date_obj = None
 
@@ -35,14 +35,14 @@ def validate_asset_data(data, existing_purchase_date=None, purchase_date_require
         except ValueError:
             errors['warranty_end_date'] = "Invalid date format. Use YYYY-MM-DD."
     
-    # 3. Business Logic Check: Warranty cannot expire before purchase
+    # 3. Business Logic Check: Warranty cannot expire before effective purchase date
     if effective_purchase_date and warranty_end_date_obj and warranty_end_date_obj < effective_purchase_date:
         errors['warranty_check'] = "Warranty end date cannot be before the purchase date."
         
     return errors, purchase_date_obj, warranty_end_date_obj
 
 
-# --- 1. CREATE (POST) - Story 2.1 ---
+# --- 2. CREATE (POST) - Story 2.1 ---
 @asset_bp.route('/assets', methods=['POST'])
 def create_asset():
     data = request.get_json()
@@ -77,7 +77,7 @@ def create_asset():
         return jsonify({"message": "Could not save asset due to a server error."}), 500
 
 
-# --- 2. UPDATE (PUT) - Story 2.2 ---
+# --- 3. UPDATE (PUT) - Story 2.2 ---
 @asset_bp.route('/assets/<int:asset_id>', methods=['PUT'])
 def update_asset(asset_id):
     asset = Asset.query.get(asset_id)
@@ -123,7 +123,7 @@ def update_asset(asset_id):
         return jsonify({"message": "Could not update asset due to a server error."}), 500
 
 
-# --- 3. DELETE (DELETE) - Story 2.2 ---
+# --- 4. DELETE (DELETE) - Story 2.2 ---
 @asset_bp.route('/assets/<int:asset_id>', methods=['DELETE'])
 def delete_asset(asset_id):
     asset = Asset.query.get(asset_id)
@@ -138,3 +138,36 @@ def delete_asset(asset_id):
         db.session.rollback()
         print(f"Database error during asset deletion: {e}")
         return jsonify({"message": "Could not delete asset due to a server error."}), 500
+
+
+# --- 5. REMINDER READ (GET) - Story 2.3 ---
+@asset_bp.route('/reminders', methods=['GET'])
+def get_warranty_reminders():
+    """
+    Endpoint for admins to view the result of the warranty check.
+    """
+    # Import inside the function to avoid circular dependency on Flask app context
+    from flask import current_app as app 
+    from .scheduler import get_expiring_warranties 
+
+    # We use app.app_context() inside get_expiring_warranties
+    expiring_assets = get_expiring_warranties(app)
+
+    if not expiring_assets:
+        return jsonify({"message": "No warranties are currently expiring soon."}), 200
+
+    # Serialize the list of assets
+    reminder_list = []
+    for asset in expiring_assets:
+        reminder_list.append({
+            "id": asset.id,
+            "name": asset.name,
+            "serial_number": asset.serial_number,
+            "warranty_expiry": asset.warranty_end_date.strftime('%Y-%m-%d'),
+            "status": "EXPIRING SOON"
+        })
+        
+    return jsonify({
+        "count": len(reminder_list),
+        "reminders": reminder_list
+    }), 200
