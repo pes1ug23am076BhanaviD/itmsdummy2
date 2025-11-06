@@ -171,3 +171,43 @@ def get_warranty_reminders():
         "count": len(reminder_list),
         "reminders": reminder_list
     }), 200
+
+# app/routes.py - New Employee View Endpoint (Add to END of file)
+
+@asset_bp.route('/employee/assets/<string:user_name>', methods=['GET'])
+def get_assigned_assets(user_name):
+    """
+    Endpoint for an employee to view all assets assigned to them.
+    Filters assets by the provided user_name, performing a case-insensitive search.
+    """
+    from . import db
+    from .models import Asset
+    from sqlalchemy import func
+
+    # We use func.lower() and .ilike() for case-insensitive matching in SQLAlchemy
+    # We look for assets where 'assigned_user' matches the provided user_name.
+    assigned_assets = db.session.execute(
+        db.select(Asset).where(
+            func.lower(Asset.assigned_user) == user_name.lower()
+        )
+    ).scalars().all()
+
+    if not assigned_assets:
+        return jsonify({"message": f"No assets assigned to user '{user_name}'."}), 404
+
+    # Serialize the results
+    asset_list = []
+    for asset in assigned_assets:
+        asset_list.append({
+            "id": asset.id,
+            "name": asset.name,
+            "serial_number": asset.serial_number,
+            "purchase_date": asset.purchase_date.strftime('%Y-%m-%d'),
+            "assigned_user": asset.assigned_user,
+            "status": "In Use"
+        })
+        
+    return jsonify({
+        "user": user_name,
+        "assets": asset_list
+    }), 200
