@@ -378,3 +378,34 @@ def get_license_reminders():
         "count": len(reminder_list),
         "reminders": reminder_list
     }), 200
+
+# app/routes.py - New Unauthorized Software Compliance Endpoint (Add to END of file)
+
+@asset_bp.route('/compliance/unauthorized', methods=['GET'])
+def get_unauthorized_software_report():
+    """
+    Endpoint for admins/developers to view the unauthorized software report.
+    """
+    from flask import current_app as app 
+    from .scheduler import get_unauthorized_software 
+
+    unauthorized_licenses = get_unauthorized_software(app)
+
+    if not unauthorized_licenses:
+        return jsonify({"message": "Compliance check passed. No unauthorized software found."}), 200
+
+    # Serialize the list of unauthorized licenses
+    report_list = []
+    for license in unauthorized_licenses:
+        report_list.append({
+            "id": license.id,
+            "software_name": license.software_name,
+            "license_key": license.license_key,
+            "asset_id": license.asset_id,
+            "status": "NON-COMPLIANT"
+        })
+        
+    return jsonify({
+        "count": len(report_list),
+        "report": report_list
+    }), 200

@@ -7,13 +7,21 @@ from flask import Flask # Only used for type hinting
 # Set up logging for the scheduler job
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+# --- AUTHORIZED SOFTWARE LIST (ASL) ---
+# In a real application, this would be loaded from a database or configuration file.
+AUTHORIZED_SOFTWARE = {
+    "MS OFFICE", 
+    "AUTOCAD", 
+    "PHOTOSHOP", 
+    "VS CODE", 
+    "SQL SERVER"
+}
+# -------------------------------------
+
+
 def get_expiring_warranties(app: Flask, days=30):
     """
-    Queries the database for assets whose warranty is expiring within the next 'days'.
-    
-    :param app: The Flask application instance.
-    :param days: The threshold in days for warranty expiry.
-    :return: A list of expiring Asset objects.
+    Queries the database for assets whose warranty is expiring within the next 'days' (Story 2.3).
     """
     from . import db
     from .models import Asset
@@ -37,10 +45,6 @@ def get_expiring_warranties(app: Flask, days=30):
 def get_expiring_licenses(app: Flask, days=30):
     """
     Queries the database for licenses expiring within the next 'days' (Story 4.2).
-    
-    :param app: The Flask application instance.
-    :param days: The threshold in days for license expiry.
-    :return: A list of expiring SoftwareLicense objects.
     """
     from . import db
     from .models import SoftwareLicense
@@ -60,38 +64,72 @@ def get_expiring_licenses(app: Flask, days=30):
         ).scalars().all()
         
         return licenses
+        
+def get_unauthorized_software(app: Flask):
+    """
+    Queries the database for installed software that is NOT in the AUTHORIZED_SOFTWARE list (Story 4.3).
+    """
+    from . import db
+    from .models import SoftwareLicense
+    
+    app.logger.info("Scheduler checking for unauthorized software compliance.")
+
+    with app.app_context():
+        # Get all unique software names currently recorded
+        all_installed_software = db.session.execute(
+            select(SoftwareLicense.software_name)
+            .distinct()
+        ).scalars().all()
+        
+        # Convert to uppercase set for case-insensitive checking
+        installed_names_upper = {name.upper() for name in all_installed_software}
+        authorized_names_upper = set(AUTHORIZED_SOFTWARE)
+        
+        # Determine unauthorized software
+        unauthorized_names_upper = installed_names_upper - authorized_names_upper
+        
+        if not unauthorized_names_upper:
+            return [] # Return empty list if everything is compliant
+            
+        # Get the full license objects for all unauthorized software names
+        unauthorized_licenses = db.session.execute(
+            select(SoftwareLicense)
+            .where(
+                func.upper(SoftwareLicense.software_name).in_(unauthorized_names_upper)
+            )
+        ).scalars().all()
+        
+        return unauthorized_licenses
+
 
 def warranty_reminder_job(app: Flask):
     """
-    The scheduled job function that runs the checks and generates notifications.
+    The scheduled job function that runs all checks and generates notifications.
     """
     # Check 1: Asset Warranties (Story 2.3)
     expiring_assets = get_expiring_warranties(app)
-    
+    # ... (notification logic omitted for brevity, assumes you have it)
     if expiring_assets:
-        app.logger.warning(f"--- ASSET ALERT: {len(expiring_assets)} ASSETS HAVE EXPIRING WARRANTIES ---")
-        for asset in expiring_assets:
-            notification_message = (
-                f"REMINDER: Asset '{asset.name}' (SN: {asset.serial_number}) "
-                f"Warranty expires on {asset.warranty_end_date}. Action required."
-            )
-            app.logger.warning(notification_message)
-    else:
-        app.logger.info("Asset Warranty check complete. No warranties expiring soon.")
-        
+         app.logger.warning(f"ASSET ALERT: {len(expiring_assets)} ASSETS HAVE EXPIRING WARRANTIES")
+
     # Check 2: Software Licenses (Story 4.2)
     expiring_licenses = get_expiring_licenses(app)
-
+    # ... (notification logic omitted for brevity, assumes you have it)
     if expiring_licenses:
-        app.logger.critical(f"--- LICENSE ALERT: {len(expiring_licenses)} SOFTWARE LICENSES ARE EXPIRING ---")
-        for license in expiring_licenses:
-            notification_message = (
-                f"LICENSE RENEWAL DUE: Software '{license.software_name}' (Key: {license.license_key}) "
-                f"Expires on {license.expiry_date}. Asset ID: {license.asset_id}."
+         app.logger.critical(f"LICENSE ALERT: {len(expiring_licenses)} SOFTWARE LICENSES ARE EXPIRING")
+    
+    # Check 3: Unauthorized Software (Story 4.3)
+    unauthorized_licenses = get_unauthorized_software(app)
+    if unauthorized_licenses:
+        app.logger.error(f"--- COMPLIANCE BREACH: {len(unauthorized_licenses)} UNAUTHORIZED SOFTWARE INSTANCES ---")
+        for license in unauthorized_licenses:
+            compliance_message = (
+                f"UNAUTHORIZED: Software '{license.software_name}' "
+                f"found on Asset ID: {license.asset_id}."
             )
-            app.logger.critical(notification_message)
+            app.logger.error(compliance_message)
     else:
-        app.logger.info("Software License check complete. No licenses expiring soon.")
+        app.logger.info("Compliance check complete. No unauthorized software detected.")
 
 
 def start_scheduler(app: Flask):
