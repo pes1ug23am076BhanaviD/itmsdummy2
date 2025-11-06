@@ -42,6 +42,8 @@ export function AuthProvider({ children }) {
       setError(null);
       const response = await loginService(username, password);
       setAdmin(response.admin);
+      // Force a small delay to ensure state is updated before navigation
+      await new Promise(resolve => setTimeout(resolve, 100));
       return response;
     } catch (err) {
       setError(err.message);

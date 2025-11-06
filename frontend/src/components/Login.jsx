@@ -17,11 +17,16 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await login(username, password);
-      navigate('/dashboard');
+      const response = await login(username, password);
+      console.log('Login successful:', response);
+      
+      // Ensure state is updated before navigation
+      setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 150);
     } catch (err) {
+      console.error('Login error:', err);
       setError(err.message || 'Login failed. Please check your credentials.');
-    } finally {
       setLoading(false);
     }
   };

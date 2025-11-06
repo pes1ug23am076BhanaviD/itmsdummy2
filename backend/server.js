@@ -49,16 +49,29 @@ async function initDatabase() {
       connectionLimit: 10,
       queueLimit: 0
     });
-    console.log('Database connection pool created');
+    
+    // Test the connection
+    await pool.execute('SELECT 1');
     
     // Store pool in app locals for use in routes
     app.locals.pool = pool;
+    
+    // Only log if not in test environment
+    if (process.env.NODE_ENV !== 'test') {
+      console.log('Database connection pool created and tested');
+    }
   } catch (error) {
-    console.error('Database connection error:', error);
+    // Always log database errors, even in test (they're important)
+    console.error('Database connection error:', error.message);
+    console.error('Make sure MySQL is running and .env file has correct credentials');
+    
+    // Still set pool to null so routes can handle the error gracefully
+    app.locals.pool = null;
   }
 }
 
-// Initialize database
+// Initialize database (don't await - let it run in background)
+// Routes will check if pool exists before using it
 initDatabase();
 
 // Root route
@@ -101,11 +114,15 @@ app.get('/api/admin/dashboard', async (req, res) => {
   });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-  console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-});
+// Only start server if this file is run directly (not imported for testing)
+let server;
+if (require.main === module) {
+  // This file was run directly (e.g., `node server.js`)
+  server = app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  });
+}
 
 module.exports = app; // Export for testing
 

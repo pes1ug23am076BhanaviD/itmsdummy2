@@ -59,7 +59,7 @@ ADMIN_DEFAULT_PASSWORD=admin123
 
 From the project root directory:
 ```bash
-node database/setup-admin.js
+
 ```
 
 This will create a default admin user:

@@ -25,12 +25,18 @@ router.post('/login', async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Login error:', error);
+    console.error('Error stack:', error.stack);
     
     if (error.message === 'Invalid username or password') {
       return res.status(401).json({ error: error.message });
     }
     
-    res.status(500).json({ error: 'Internal server error during login' });
+    // Return more detailed error in development
+    const errorMessage = process.env.NODE_ENV === 'production' 
+      ? 'Internal server error during login'
+      : error.message || 'Internal server error during login';
+    
+    res.status(500).json({ error: errorMessage });
   }
 });
 
