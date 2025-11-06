@@ -318,11 +318,26 @@ def get_license_reminders():
             "status": "EXPIRING SOON"
         })
         
+ feature/story-5.1-display-metrics
     return jsonify({"count": len(reminder_list), "reminders": reminder_list}), 200
 
 # --- COMPLIANCE CHECK READ ---
 @asset_bp.route('/compliance/unauthorized', methods=['GET'])
 def get_unauthorized_software_report():
+
+    return jsonify({
+        "count": len(reminder_list),
+        "reminders": reminder_list
+    }), 200
+
+# app/routes.py - New Unauthorized Software Compliance Endpoint (Add to END of file)
+
+@asset_bp.route('/compliance/unauthorized', methods=['GET'])
+def get_unauthorized_software_report():
+    """
+    Endpoint for admins/developers to view the unauthorized software report.
+    """
+ main
     from flask import current_app as app 
     from .scheduler import get_unauthorized_software 
 
@@ -331,6 +346,10 @@ def get_unauthorized_software_report():
     if not unauthorized_licenses:
         return jsonify({"message": "Compliance check passed. No unauthorized software found."}), 200
 
+feature/story-5.1-display-metrics
+
+    # Serialize the list of unauthorized licenses
+ main
     report_list = []
     for license in unauthorized_licenses:
         report_list.append({
@@ -341,6 +360,7 @@ def get_unauthorized_software_report():
             "status": "NON-COMPLIANT"
         })
         
+ feature/story-5.1-display-metrics
     return jsonify({"count": len(report_list), "report": report_list}), 200
 
 # ----------------------------------------------------------------------
@@ -405,3 +425,9 @@ def get_asset_metrics(asset_id):
 # ----------------------------------------------------------------------
 # --- END OF FILE ------------------------------------------------------
 # ----------------------------------------------------------------------
+
+    return jsonify({
+        "count": len(report_list),
+        "report": report_list
+    }), 200
+ main
