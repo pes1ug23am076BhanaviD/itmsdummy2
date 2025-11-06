@@ -41,7 +41,6 @@ class SchedulerTestCase(unittest.TestCase):
         db.session.add(asset)
         db.session.commit()
         
-        # Return the instance retrieved from the database to fix object identity mismatch
         return db.session.get(Asset, asset.id)
 
     def _create_license(self, name, expiry_days_from_now):
