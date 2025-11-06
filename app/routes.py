@@ -1,40 +1,53 @@
 from flask import Blueprint, request, jsonify
 from datetime import datetime
 
+# Import the necessary components from the package
 from . import db
 from .models import Asset
 
+# Define a Blueprint for the asset routes
 asset_bp = Blueprint('assets', __name__)
 
-def validate_asset_data(data, purchase_date_required=True):
+# --- Helper Function for Date Validation (Used by Create and Update) ---
+def validate_asset_data(data, existing_purchase_date=None, purchase_date_required=True):
+    """Handles date validation and checks business logic."""
     errors = {}
-    if purchase_date_required and 'purchase_date' not in data:
-        errors['purchase_date'] = "Missing mandatory field: purchase_date."
-        
+    
+    # 1. Determine the effective Purchase Date (must be set either by input or existing data)
+    effective_purchase_date = existing_purchase_date
     purchase_date_obj = None
+
     if 'purchase_date' in data:
         try:
             purchase_date_obj = datetime.strptime(data['purchase_date'], '%Y-%m-%d').date()
+            effective_purchase_date = purchase_date_obj
         except ValueError:
             errors['purchase_date'] = "Invalid date format. Use YYYY-MM-DD."
+    elif purchase_date_required and existing_purchase_date is None:
+        errors['purchase_date'] = "Missing mandatory field: purchase_date."
 
+
+    # 2. Handle Warranty Date Validation
     warranty_end_date_obj = None
     if 'warranty_end_date' in data and data['warranty_end_date']:
         try:
             warranty_end_date_obj = datetime.strptime(data['warranty_end_date'], '%Y-%m-%d').date()
         except ValueError:
             errors['warranty_end_date'] = "Invalid date format. Use YYYY-MM-DD."
-
-    if purchase_date_obj and warranty_end_date_obj and warranty_end_date_obj < purchase_date_obj:
+    
+    # 3. Business Logic Check: Warranty cannot expire before purchase
+    if effective_purchase_date and warranty_end_date_obj and warranty_end_date_obj < effective_purchase_date:
         errors['warranty_check'] = "Warranty end date cannot be before the purchase date."
         
     return errors, purchase_date_obj, warranty_end_date_obj
 
+
+# --- 1. CREATE (POST) - Story 2.1 ---
 @asset_bp.route('/assets', methods=['POST'])
 def create_asset():
     data = request.get_json()
-    errors, purchase_date, warranty_expiry = validate_asset_data(data)
-
+    
+    errors, purchase_date, warranty_expiry = validate_asset_data(data, purchase_date_required=True)
     if errors:
         return jsonify({"message": "Validation failed.", "errors": errors}), 400
 
@@ -43,7 +56,7 @@ def create_asset():
          return jsonify({"message": f"Asset with serial number {serial_number} already exists."}), 409
 
     new_asset = Asset(
-        name=data.get('name'),
+        name=data.get('name'), 
         serial_number=serial_number,
         purchase_date=purchase_date,
         warranty_end_date=warranty_expiry,
@@ -53,7 +66,75 @@ def create_asset():
     try:
         db.session.add(new_asset)
         db.session.commit()
-        return jsonify({"message": "Asset successfully created.", "asset_id": new_asset.id}), 201
+        return jsonify({
+            "message": "Asset successfully created.",
+            "asset_id": new_asset.id,
+            "asset_name": new_asset.name,
+        }), 201
     except Exception as e:
         db.session.rollback()
+        print(f"Database error during asset creation: {e}")
         return jsonify({"message": "Could not save asset due to a server error."}), 500
+
+
+# --- 2. UPDATE (PUT) - Story 2.2 ---
+@asset_bp.route('/assets/<int:asset_id>', methods=['PUT'])
+def update_asset(asset_id):
+    asset = Asset.query.get(asset_id)
+    if asset is None:
+        return jsonify({"message": f"Asset with ID {asset_id} not found."}), 404
+        
+    data = request.get_json()
+    
+    # Validation: Pass the asset's current purchase date for the comparison check
+    errors, purchase_date_obj, warranty_expiry_obj = validate_asset_data(
+        data, 
+        existing_purchase_date=asset.purchase_date, 
+        purchase_date_required=False
+    )
+    if errors:
+        return jsonify({"message": "Validation failed during update.", "errors": errors}), 400
+
+    # Apply updates for fields present in the payload
+    if 'name' in data:
+        asset.name = data['name']
+    if 'serial_number' in data:
+        asset.serial_number = data['serial_number']
+    if 'assigned_user' in data:
+        asset.assigned_user = data['assigned_user']
+    
+    # Update date fields only if valid objects were returned from validation
+    if purchase_date_obj:
+        asset.purchase_date = purchase_date_obj
+    
+    # Handle warranty expiry update (including setting it to NULL if provided as such)
+    if warranty_expiry_obj is not None or 'warranty_end_date' in data:
+        asset.warranty_end_date = warranty_expiry_obj
+
+    try:
+        db.session.commit()
+        return jsonify({
+            "message": f"Asset ID {asset_id} updated successfully.",
+            "asset_name": asset.name,
+        }), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"Database error during asset update: {e}")
+        return jsonify({"message": "Could not update asset due to a server error."}), 500
+
+
+# --- 3. DELETE (DELETE) - Story 2.2 ---
+@asset_bp.route('/assets/<int:asset_id>', methods=['DELETE'])
+def delete_asset(asset_id):
+    asset = Asset.query.get(asset_id)
+    if asset is None:
+        return jsonify({"message": f"Asset with ID {asset_id} not found."}), 404
+
+    try:
+        db.session.delete(asset)
+        db.session.commit()
+        return jsonify({"message": f"Asset ID {asset_id} deleted successfully."}), 200
+    except Exception as e:
+        db.session.rollback()
+        print(f"Database error during asset deletion: {e}")
+        return jsonify({"message": "Could not delete asset due to a server error."}), 500
