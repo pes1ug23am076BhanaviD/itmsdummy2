@@ -211,3 +211,137 @@ def get_assigned_assets(user_name):
         "user": user_name,
         "assets": asset_list
     }), 200
+
+# app/routes.py - New License CRUD Endpoints (Add to end)
+
+# --- LICENSE HELPER FUNCTION ---
+def validate_license_data(data):
+    """Handles date validation and checks mandatory license fields."""
+    errors = {}
+    
+    mandatory_fields = ['software_name', 'license_key', 'expiry_date']
+    if not all(field in data for field in mandatory_fields):
+        errors['missing_fields'] = f"Missing mandatory fields: {', '.join(mandatory_fields)}"
+        
+    expiry_date_obj = None
+    if 'expiry_date' in data:
+        try:
+            expiry_date_obj = datetime.strptime(data['expiry_date'], '%Y-%m-%d').date()
+        except ValueError:
+            errors['expiry_date'] = "Invalid date format for expiry_date. Use YYYY-MM-DD."
+
+    return errors, expiry_date_obj
+
+# --- 1. CREATE LICENSE (POST /licenses) ---
+@asset_bp.route('/licenses', methods=['POST'])
+def create_license():
+    from .models import SoftwareLicense, Asset # Import models needed for this function
+    
+    data = request.get_json()
+    errors, expiry_date = validate_license_data(data)
+
+    if errors:
+        return jsonify({"message": "Validation failed.", "errors": errors}), 400
+
+    # Optional: Check if asset_id exists if provided
+    asset = None
+    if data.get('asset_id'):
+        asset = Asset.query.get(data['asset_id'])
+        if not asset:
+            return jsonify({"message": f"Asset ID {data['asset_id']} not found."}), 404
+
+    new_license = SoftwareLicense(
+        software_name=data['software_name'],
+        license_key=data['license_key'],
+        expiry_date=expiry_date,
+        purchase_date=datetime.strptime(data['purchase_date'], '%Y-%m-%d').date() if data.get('purchase_date') else None,
+        asset_id=data.get('asset_id')
+    )
+
+    try:
+        db.session.add(new_license)
+        db.session.commit()
+        return jsonify({
+            "message": "License successfully recorded.",
+            "license_id": new_license.id,
+            "software": new_license.software_name
+        }), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": f"Could not save license: {e}"}), 500
+
+# --- 2. READ LICENSE (GET /licenses/<id>) ---
+@asset_bp.route('/licenses/<int:license_id>', methods=['GET'])
+def get_license(license_id):
+    from .models import SoftwareLicense # Import model needed
+    
+    license = SoftwareLicense.query.get(license_id)
+    if license is None:
+        return jsonify({"message": f"License ID {license_id} not found."}), 404
+        
+    return jsonify({
+        "id": license.id,
+        "software_name": license.software_name,
+        "license_key": license.license_key,
+        "expiry_date": license.expiry_date.strftime('%Y-%m-%d'),
+        "purchase_date": license.purchase_date.strftime('%Y-%m-%d') if license.purchase_date else None,
+        "asset_id": license.asset_id
+    }), 200
+
+# --- 3. UPDATE LICENSE (PUT /licenses/<id>) ---
+@asset_bp.route('/licenses/<int:license_id>', methods=['PUT'])
+def update_license(license_id):
+    from .models import SoftwareLicense, Asset # Import models needed
+    
+    license = SoftwareLicense.query.get(license_id)
+    if license is None:
+        return jsonify({"message": f"License ID {license_id} not found."}), 404
+        
+    data = request.get_json()
+    
+    # Simple data validation (just date format check for new data)
+    errors, expiry_date_obj = validate_license_data(data)
+    
+    # If the user sends a partial PUT request, we only validate the fields that are present
+    if 'expiry_date' in data and expiry_date_obj is None: # Check if validation failed specifically on a present expiry_date
+         return jsonify({"message": "Invalid date format for expiry_date."}), 400
+
+    # Apply updates
+    if 'software_name' in data:
+        license.software_name = data['software_name']
+    if 'license_key' in data:
+        license.license_key = data['license_key']
+    
+    if expiry_date_obj:
+        license.expiry_date = expiry_date_obj
+
+    if 'asset_id' in data:
+        asset_id = data['asset_id']
+        if asset_id is not None:
+            if not Asset.query.get(asset_id):
+                return jsonify({"message": f"Asset ID {asset_id} not found."}), 404
+        license.asset_id = asset_id # Allows setting to NULL
+
+    try:
+        db.session.commit()
+        return jsonify({"message": f"License ID {license_id} updated successfully."}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": f"Could not update license: {e}"}), 500
+
+# --- 4. DELETE LICENSE (DELETE /licenses/<id>) ---
+@asset_bp.route('/licenses/<int:license_id>', methods=['DELETE'])
+def delete_license(license_id):
+    from .models import SoftwareLicense # Import model needed
+    
+    license = SoftwareLicense.query.get(license_id)
+    if license is None:
+        return jsonify({"message": f"License ID {license_id} not found."}), 404
+
+    try:
+        db.session.delete(license)
+        db.session.commit()
+        return jsonify({"message": f"License ID {license_id} deleted successfully."}), 200
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"message": "Could not delete license due to a server error."}), 500
