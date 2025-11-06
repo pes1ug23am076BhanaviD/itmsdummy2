@@ -57,15 +57,33 @@ export async function getRoleById(roleId) {
 }
 
 /**
+ * Find user by employee ID
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<Object>} User information
+ */
+export async function findUserByEmployeeId(employeeId) {
+  try {
+    const response = await apiClient.get(`/roles/user/employee/${employeeId}`);
+    return response.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error || error.message || 'Failed to find user'
+    );
+  }
+}
+
+/**
  * Assign a role to a user
- * @param {number} userId - User ID
+ * @param {number} userId - User ID (optional if employeeId is provided)
  * @param {number} roleId - Role ID
+ * @param {string} employeeId - Employee ID (optional if userId is provided)
  * @returns {Promise<Object>} Assignment information
  */
-export async function assignRoleToUser(userId, roleId) {
+export async function assignRoleToUser(userId, roleId, employeeId = null) {
   try {
     const response = await apiClient.post('/roles/assign', {
-      userId,
+      userId: userId || null,
+      employeeId: employeeId || null,
       roleId
     });
     return response.data;

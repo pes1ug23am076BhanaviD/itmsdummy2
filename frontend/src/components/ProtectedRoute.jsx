@@ -1,10 +1,15 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useEmployee } from '../contexts/EmployeeContext';
 
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+export default function ProtectedRoute({ children, employeeRoute = false }) {
+  const adminAuth = useAuth();
+  const employeeAuth = useEmployee();
 
-  if (loading) {
+  const auth = employeeRoute ? employeeAuth : adminAuth;
+  const loginPath = employeeRoute ? '/employee/login' : '/login';
+
+  if (auth.loading) {
     return <div style={{ 
       display: 'flex', 
       justifyContent: 'center', 
@@ -15,8 +20,8 @@ export default function ProtectedRoute({ children }) {
     }}>Loading...</div>;
   }
 
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+  if (!auth.isAuthenticated) {
+    return <Navigate to={loginPath} replace />;
   }
 
   return children;

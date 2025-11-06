@@ -92,6 +92,7 @@ app.get('/', (req, res) => {
         create: 'POST /api/roles',
         list: 'GET /api/roles',
         get: 'GET /api/roles/:roleId',
+        findUserByEmployeeId: 'GET /api/roles/user/employee/:employeeId',
         assign: 'POST /api/roles/assign',
         getUserRoles: 'GET /api/roles/user/:userId',
         remove: 'DELETE /api/roles/assign/:userId/:roleId'
@@ -99,6 +100,18 @@ app.get('/', (req, res) => {
       modules: {
         getAdminModules: 'GET /api/modules/admin',
         getUserModules: 'GET /api/modules/user/:userId'
+      },
+      employee: {
+        register: 'POST /api/employee/register',
+        login: 'POST /api/employee/login',
+        verify: 'GET /api/employee/verify',
+        logout: 'POST /api/employee/logout'
+      },
+      assets: {
+        myAssets: 'GET /api/assets/my-assets',
+        list: 'GET /api/assets',
+        create: 'POST /api/assets',
+        assign: 'POST /api/assets/assign'
       },
       dashboard: 'GET /api/admin/dashboard'
     }
@@ -114,6 +127,12 @@ app.use('/api/roles', roleRoutes);
 
 const moduleRoutes = require('./src/routes/module.routes');
 app.use('/api/modules', moduleRoutes);
+
+const employeeRoutes = require('./src/routes/employee.routes');
+app.use('/api/employee', employeeRoutes);
+
+const assetRoutes = require('./src/routes/asset.routes');
+app.use('/api/assets', assetRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {

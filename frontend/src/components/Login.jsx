@@ -75,6 +75,7 @@ export default function Login() {
 
         <div className="login-footer">
           <p>Default: admin / admin123</p>
+          <p><a href="/employee/login">Employee Login</a> | <a href="/employee/register">Register</a></p>
         </div>
       </div>
     </div>

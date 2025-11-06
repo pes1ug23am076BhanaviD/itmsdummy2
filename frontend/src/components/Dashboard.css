@@ -169,3 +169,43 @@
   border-radius: 8px;
 }
 
+.asset-details {
+  margin-top: 12px;
+}
+
+.asset-details p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.asset-details strong {
+  color: #333;
+  margin-right: 8px;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.status-badge.Assigned {
+  background: #e8f5e9;
+  color: #388e3c;
+}
+
+.status-badge.Maintenance {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.status-badge.Retired {
+  background: #fce4ec;
+  color: #c2185b;
+}
+

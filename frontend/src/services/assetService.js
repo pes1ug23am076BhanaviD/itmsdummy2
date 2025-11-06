@@ -1,0 +1,96 @@
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+// Create axios instance for asset API calls
+const assetApiClient = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Add token to requests (check both admin and employee tokens)
+assetApiClient.interceptors.request.use(
+  (config) => {
+    const adminToken = localStorage.getItem('token');
+    const employeeToken = localStorage.getItem('employee_token');
+    const token = adminToken || employeeToken;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Handle 401 errors
+assetApiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      const isEmployee = localStorage.getItem('employee_token');
+      if (isEmployee) {
+        localStorage.removeItem('employee_token');
+        localStorage.removeItem('employee');
+        window.location.href = '/employee/login';
+      } else {
+        localStorage.removeItem('token');
+        localStorage.removeItem('admin');
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export async function getMyAssets() {
+  try {
+    const response = await assetApiClient.get('/assets/my-assets');
+    return response.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error || error.message || 'Failed to fetch assets'
+    );
+  }
+}
+
+export async function getAllAssets() {
+  try {
+    const response = await assetApiClient.get('/assets');
+    return response.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error || error.message || 'Failed to fetch assets'
+    );
+  }
+}
+
+export async function createAsset(assetData) {
+  try {
+    const response = await assetApiClient.post('/assets', assetData);
+    return response.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error || error.message || 'Failed to create asset'
+    );
+  }
+}
+
+export async function assignAssetToEmployee(assetId, userId, notes) {
+  try {
+    const response = await assetApiClient.post('/assets/assign', {
+      assetId,
+      userId,
+      notes
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(
+      error.response?.data?.error || error.message || 'Failed to assign asset'
+    );
+  }
+}
+
