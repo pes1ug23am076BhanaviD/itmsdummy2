@@ -1,4 +1,4 @@
-# app/routes.py - COMPLETE AND FINAL CONTENT (FIXES ALL BUGS)
+# app/routes.py - COMPLETE AND FINAL CONTENT (RESOLVED CONFLICTS)
 
 from flask import Blueprint, request, jsonify
 from datetime import datetime
@@ -273,7 +273,75 @@ def delete_license(license_id):
 # --- SCHEDULER & COMPLIANCE (Stories 2.3, 4.2, 4.3) -------------------
 # ----------------------------------------------------------------------
 
-# [Reminder and Compliance endpoints omitted for brevity but required in your local file]
+# --- REMINDER READ ---
+@asset_bp.route('/reminders', methods=['GET'])
+def get_warranty_reminders():
+    from flask import current_app as app 
+    from .scheduler import get_expiring_warranties 
+
+    expiring_assets = get_expiring_warranties(app)
+
+    if not expiring_assets:
+        return jsonify({"message": "No warranties are currently expiring soon."}), 200
+
+    reminder_list = []
+    for asset in expiring_assets:
+        reminder_list.append({
+            "id": asset.id,
+            "name": asset.name,
+            "serial_number": asset.serial_number,
+            "warranty_expiry": asset.warranty_end_date.strftime('%Y-%m-%d'),
+            "status": "EXPIRING SOON"
+        })
+        
+    return jsonify({"count": len(reminder_list), "reminders": reminder_list}), 200
+
+# --- LICENSE REMINDER READ ---
+@asset_bp.route('/licenses/reminders', methods=['GET'])
+def get_license_reminders():
+    from flask import current_app as app 
+    from .scheduler import get_expiring_licenses 
+
+    expiring_licenses = get_expiring_licenses(app)
+
+    if not expiring_licenses:
+        return jsonify({"message": "No software licenses are currently expiring soon."}), 200
+
+    reminder_list = []
+    for license in expiring_licenses:
+        reminder_list.append({
+            "id": license.id,
+            "software_name": license.software_name,
+            "license_key": license.license_key,
+            "expiry_date": license.expiry_date.strftime('%Y-%m-%d'),
+            "asset_id": license.asset_id,
+            "status": "EXPIRING SOON"
+        })
+        
+    return jsonify({"count": len(reminder_list), "reminders": reminder_list}), 200
+
+# --- COMPLIANCE CHECK READ ---
+@asset_bp.route('/compliance/unauthorized', methods=['GET'])
+def get_unauthorized_software_report():
+    from flask import current_app as app 
+    from .scheduler import get_unauthorized_software 
+
+    unauthorized_licenses = get_unauthorized_software(app)
+
+    if not unauthorized_licenses:
+        return jsonify({"message": "Compliance check passed. No unauthorized software found."}), 200
+
+    report_list = []
+    for license in unauthorized_licenses:
+        report_list.append({
+            "id": license.id,
+            "software_name": license.software_name,
+            "license_key": license.license_key,
+            "asset_id": license.asset_id,
+            "status": "NON-COMPLIANT"
+        })
+        
+    return jsonify({"count": len(report_list), "report": report_list}), 200
 
 # ----------------------------------------------------------------------
 # --- METRICS CRUD (Story 5.1) -----------------------------------------
