@@ -61,9 +61,11 @@ async function initDatabase() {
       console.log('Database connection pool created and tested');
     }
   } catch (error) {
-    // Always log database errors, even in test (they're important)
-    console.error('Database connection error:', error.message);
-    console.error('Make sure MySQL is running and .env file has correct credentials');
+    // Only log database errors if not in test environment
+    if (process.env.NODE_ENV !== 'test') {
+      console.error('Database connection error:', error.message);
+      console.error('Make sure MySQL is running and .env file has correct credentials');
+    }
     
     // Still set pool to null so routes can handle the error gracefully
     app.locals.pool = null;
