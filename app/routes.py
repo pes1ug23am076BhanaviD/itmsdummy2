@@ -345,3 +345,36 @@ def delete_license(license_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({"message": "Could not delete license due to a server error."}), 500
+    
+    # app/routes.py - New License Reminders Read Endpoint (Add to END of file)
+
+@asset_bp.route('/licenses/reminders', methods=['GET'])
+def get_license_reminders():
+    """
+    Endpoint for admins to view the result of the license expiry check.
+    """
+    # Import inside the function to avoid circular dependency
+    from flask import current_app as app 
+    from .scheduler import get_expiring_licenses 
+
+    expiring_licenses = get_expiring_licenses(app)
+
+    if not expiring_licenses:
+        return jsonify({"message": "No software licenses are currently expiring soon."}), 200
+
+    # Serialize the list of licenses
+    reminder_list = []
+    for license in expiring_licenses:
+        reminder_list.append({
+            "id": license.id,
+            "software_name": license.software_name,
+            "license_key": license.license_key,
+            "expiry_date": license.expiry_date.strftime('%Y-%m-%d'),
+            "asset_id": license.asset_id,
+            "status": "EXPIRING SOON"
+        })
+        
+    return jsonify({
+        "count": len(reminder_list),
+        "reminders": reminder_list
+    }), 200

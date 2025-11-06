@@ -2,12 +2,7 @@ from datetime import datetime, timedelta
 import logging
 from sqlalchemy import select, func, and_
 from apscheduler.schedulers.background import BackgroundScheduler
-from flask_sqlalchemy import SQLAlchemy
 from flask import Flask # Only used for type hinting
-
-# Assume db and Asset are imported into this module somehow, 
-# or passed via context. For Flask-SQLAlchemy, the standard is to 
-# initialize the scheduler with the application context.
 
 # Set up logging for the scheduler job
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -20,19 +15,13 @@ def get_expiring_warranties(app: Flask, days=30):
     :param days: The threshold in days for warranty expiry.
     :return: A list of expiring Asset objects.
     """
-    # Import necessary objects within the function to ensure the app context is available
     from . import db
     from .models import Asset
     
-    # Calculate the future date
     expiry_threshold = datetime.utcnow().date() + timedelta(days=days)
-    
-    app.logger.info(f"Scheduler checking for warranties expiring before {expiry_threshold}")
+    app.logger.info(f"Scheduler checking for asset warranties expiring before {expiry_threshold}")
     
     with app.app_context():
-        # Query for assets where:
-        # 1. warranty_end_date is NOT NULL
-        # 2. warranty_end_date is less than or equal to the threshold date
         assets = db.session.execute(
             select(Asset)
             .where(
@@ -45,24 +34,65 @@ def get_expiring_warranties(app: Flask, days=30):
         
         return assets
 
+def get_expiring_licenses(app: Flask, days=30):
+    """
+    Queries the database for licenses expiring within the next 'days' (Story 4.2).
+    
+    :param app: The Flask application instance.
+    :param days: The threshold in days for license expiry.
+    :return: A list of expiring SoftwareLicense objects.
+    """
+    from . import db
+    from .models import SoftwareLicense
+    
+    expiry_threshold = datetime.utcnow().date() + timedelta(days=days)
+    app.logger.info(f"Scheduler checking for software licenses expiring before {expiry_threshold}")
+    
+    with app.app_context():
+        licenses = db.session.execute(
+            select(SoftwareLicense)
+            .where(
+                and_(
+                    SoftwareLicense.expiry_date != None,
+                    SoftwareLicense.expiry_date <= expiry_threshold
+                )
+            )
+        ).scalars().all()
+        
+        return licenses
+
 def warranty_reminder_job(app: Flask):
     """
-    The scheduled job function that runs the check and generates notifications.
+    The scheduled job function that runs the checks and generates notifications.
     """
+    # Check 1: Asset Warranties (Story 2.3)
     expiring_assets = get_expiring_warranties(app)
     
-    if not expiring_assets:
-        app.logger.info("Warranty check complete. No warranties expiring soon.")
-        return
+    if expiring_assets:
+        app.logger.warning(f"--- ASSET ALERT: {len(expiring_assets)} ASSETS HAVE EXPIRING WARRANTIES ---")
+        for asset in expiring_assets:
+            notification_message = (
+                f"REMINDER: Asset '{asset.name}' (SN: {asset.serial_number}) "
+                f"Warranty expires on {asset.warranty_end_date}. Action required."
+            )
+            app.logger.warning(notification_message)
+    else:
+        app.logger.info("Asset Warranty check complete. No warranties expiring soon.")
+        
+    # Check 2: Software Licenses (Story 4.2)
+    expiring_licenses = get_expiring_licenses(app)
 
-    app.logger.warning(f"--- ALERT: {len(expiring_assets)} ASSETS HAVE EXPIRING WARRANTIES ---")
-    for asset in expiring_assets:
-        # In a real application, you would send an email here.
-        notification_message = (
-            f"REMINDER: Asset '{asset.name}' (SN: {asset.serial_number}) "
-            f"Warranty expires on {asset.warranty_end_date}. Action required."
-        )
-        app.logger.warning(notification_message)
+    if expiring_licenses:
+        app.logger.critical(f"--- LICENSE ALERT: {len(expiring_licenses)} SOFTWARE LICENSES ARE EXPIRING ---")
+        for license in expiring_licenses:
+            notification_message = (
+                f"LICENSE RENEWAL DUE: Software '{license.software_name}' (Key: {license.license_key}) "
+                f"Expires on {license.expiry_date}. Asset ID: {license.asset_id}."
+            )
+            app.logger.critical(notification_message)
+    else:
+        app.logger.info("Software License check complete. No licenses expiring soon.")
+
 
 def start_scheduler(app: Flask):
     """
@@ -70,15 +100,14 @@ def start_scheduler(app: Flask):
     """
     scheduler = BackgroundScheduler()
     
-    # Add the job: Run the check_for_expiring_warranties function daily
-    # Note: We pass 'app' as an argument so the job can operate within the Flask application context.
+    # Add the job: Run the combined warranty_reminder_job daily
     scheduler.add_job(
         func=warranty_reminder_job, 
         trigger="interval", 
         days=1, 
         args=[app],
-        id="warranty_check_daily",
-        name="Daily Warranty Expiry Check"
+        id="combined_expiry_check_daily",
+        name="Combined Expiry Check"
     )
     
     # Start the scheduler
