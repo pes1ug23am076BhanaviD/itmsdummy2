@@ -67,11 +67,17 @@ initDatabase();
 // Routes
 const authRoutes = require('./src/routes/auth.routes');
 const roleRoutes = require('./src/routes/role.routes');
-const dashboardRoutes = require('./src/routes/dashboard.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/roles', roleRoutes);
-app.use('/api/dashboard', dashboardRoutes); // Dashboard routes
+
+// Check if dashboard routes exist
+try {
+  const dashboardRoutes = require('./src/routes/dashboard.routes');
+  app.use('/api/dashboard', dashboardRoutes);
+} catch (error) {
+  // Dashboard routes not implemented yet, skip
+}
 
 // Root route
 app.get('/', (req, res) => {
@@ -89,16 +95,12 @@ app.get('/', (req, res) => {
         create: 'POST /api/roles',
         list: 'GET /api/roles',
         get: 'GET /api/roles/:roleId',
+        findUserByEmployeeId: 'GET /api/roles/user/employee/:employeeId',
         assign: 'POST /api/roles/assign',
         getUserRoles: 'GET /api/roles/user/:userId',
         remove: 'DELETE /api/roles/assign/:userId/:roleId'
       },
-      dashboard: {
-        assets: 'GET /api/dashboard/assets',
-        licenses: 'GET /api/dashboard/licenses',
-        monitoring: 'GET /api/dashboard/monitoring',
-        reports: 'GET /api/dashboard/reports'
-      }
+      dashboard: 'GET /api/admin/dashboard'
     }
   });
 });
