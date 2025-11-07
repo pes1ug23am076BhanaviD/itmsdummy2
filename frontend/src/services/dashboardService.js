@@ -20,3 +20,8 @@ export const fetchReports = async () => {
   const res = await fetch(`${API_BASE}/reports`);
   return res.json();
 };
+
+export const fetchDeviceBandwidth = async () => {
+  const res = await fetch(`${API_BASE}/device-bandwidth`);
+  return res.json();
+};

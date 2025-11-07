@@ -17,5 +17,6 @@ router.get("/assets", dashboardController.getAssets);
 router.get("/licenses", dashboardController.getLicenses);
 router.get("/monitoring", dashboardController.getMonitoring);
 router.get("/reports", dashboardController.getReports);
+router.get("/device-bandwidth", dashboardController.getDeviceBandwidth);
 
 module.exports = router;

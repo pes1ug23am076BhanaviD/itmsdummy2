@@ -69,9 +69,24 @@ const getReports = async (req, res) => {
   }
 };
 
+const getDeviceBandwidth = async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    if (!pool) return res.status(500).json({ error: 'Database connection not available' });
+
+    // Example query: fetch bandwidth per device (Device_ID, Device_Name, Bandwidth_Usage)
+    const [devices] = await pool.query('SELECT Device_ID, Device_Name, Bandwidth_Usage FROM Devices ORDER BY Bandwidth_Usage DESC LIMIT 100');
+    res.json({ success: true, data: devices });
+  } catch (err) {
+    console.error('Device Bandwidth API error:', err.message);
+    res.status(500).json({ error: 'Failed to load device bandwidth data' });
+  }
+};
+
 module.exports = {
   getAssets,
   getLicenses,
   getMonitoring,
-  getReports
+  getReports,
+  getDeviceBandwidth
 };
