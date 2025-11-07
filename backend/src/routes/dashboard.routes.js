@@ -18,5 +18,6 @@ router.get("/licenses", dashboardController.getLicenses);
 router.get("/monitoring", dashboardController.getMonitoring);
 router.get("/reports", dashboardController.getReports);
 router.get("/device-bandwidth", dashboardController.getDeviceBandwidth);
+router.get("/downtime-alerts", dashboardController.getDowntimeAlerts);
 
 module.exports = router;

@@ -98,6 +98,19 @@ describeTest('Dashboard Controller Integration Tests', () => {
     });
   });
 
+  describe('GET /api/dashboard/downtime-alerts', () => {
+    test('should return downtime and abnormal traffic alerts', async () => {
+      const response = await request(app)
+        .get('/api/dashboard/downtime-alerts')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveProperty('offline');
+      expect(response.body).toHaveProperty('abnormalTraffic');
+      expect(Array.isArray(response.body.offline)).toBe(true);
+      expect(Array.isArray(response.body.abnormalTraffic)).toBe(true);
+    });
+  });
+
   describe('GET /api/health', () => {
     test('should return database connected', async () => {
       const response = await request(app).get('/api/health');

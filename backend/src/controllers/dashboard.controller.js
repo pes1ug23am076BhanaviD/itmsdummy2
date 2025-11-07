@@ -83,10 +83,31 @@ const getDeviceBandwidth = async (req, res) => {
   }
 };
 
+const getDowntimeAlerts = async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    if (!pool) return res.status(500).json({ error: 'Database connection not available' });
+
+    // Detect devices that are offline (Status = 'offline') or abnormal traffic (Bandwidth_Usage > threshold)
+    const [offlineDevices] = await pool.query("SELECT Device_ID, Device_Name, Status FROM Devices WHERE Status = 'offline' LIMIT 50");
+    const [abnormalTraffic] = await pool.query("SELECT Device_ID, Device_Name, Bandwidth_Usage FROM Devices WHERE Bandwidth_Usage > 1000 LIMIT 50"); // Example threshold
+
+    res.json({
+      success: true,
+      offline: offlineDevices,
+      abnormalTraffic: abnormalTraffic
+    });
+  } catch (err) {
+    console.error('Downtime Alerts API error:', err.message);
+    res.status(500).json({ error: 'Failed to load downtime/traffic alerts' });
+  }
+};
+
 module.exports = {
   getAssets,
   getLicenses,
   getMonitoring,
   getReports,
-  getDeviceBandwidth
+  getDeviceBandwidth,
+  getDowntimeAlerts
 };
