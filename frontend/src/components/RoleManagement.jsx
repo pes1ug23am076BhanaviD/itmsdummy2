@@ -3,10 +3,7 @@ import { useState, useEffect } from 'react';
 import {
   createRole,
   getAllRoles,
-  findUserByEmployeeId,
-  assignRoleToUser,
-  getUserRoles,
-  removeRoleFromUser
+  assignRoleToUser
 } from '../services/roleService';
 import './RoleManagement.css';
 
