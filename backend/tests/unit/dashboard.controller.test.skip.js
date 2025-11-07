@@ -87,6 +87,17 @@ describeTest('Dashboard Controller Integration Tests', () => {
     });
   });
 
+  describe('GET /api/dashboard/device-bandwidth', () => {
+    test('should return per-device bandwidth data', async () => {
+      const response = await request(app)
+        .get('/api/dashboard/device-bandwidth')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(response.status).toBe(200);
+      expect(response.body).toHaveProperty('bandwidth');
+      expect(Array.isArray(response.body.bandwidth)).toBe(true);
+    });
+  });
+
   describe('GET /api/health', () => {
     test('should return database connected', async () => {
       const response = await request(app).get('/api/health');
