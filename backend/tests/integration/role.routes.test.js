@@ -40,7 +40,11 @@ describeTest('Role Routes Integration Tests', () => {
       testAdminId = res.insertId;
     }
 
-    adminToken = generateToken({ adminId: testAdminId, username: 'testadmin', role: 'Super Admin' });
+    adminToken = generateToken(
+      { adminId: testAdminId, username: 'testadmin', role: 'Super Admin' },
+      process.env.JWT_SECRET || 'your-secret-key-change-in-production',
+      '24h'
+    );
 
     // Create test role
     const [roleRes] = await pool.execute(
@@ -115,6 +119,41 @@ describeTest('Role Routes Integration Tests', () => {
 
       expect(response.status).toBe(200);
       expect(Array.isArray(response.body.roles)).toBe(true);
+    });
+  });
+
+  describe('POST /api/roles/assign', () => {
+    test('should assign role to user', async () => {
+      const response = await request(app)
+        .post('/api/roles/assign')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          userId: testUserId,
+          roleId: testRoleId
+        });
+
+      expect(response.status).toBe(201);
+      expect(response.body.success).toBe(true);
+    });
+
+    test('should return 400 if userId or roleId is missing', async () => {
+      const response = await request(app)
+        .post('/api/roles/assign')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ userId: testUserId });
+
+      expect(response.status).toBe(400);
+    });
+  });
+
+  describe('GET /api/roles/user/:userId', () => {
+    test('should get user roles', async () => {
+      const response = await request(app)
+        .get(`/api/roles/user/${testUserId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(response.status).toBe(200);
+      expect(response.body.success).toBe(true);
     });
   });
 });

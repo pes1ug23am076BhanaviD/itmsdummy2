@@ -147,7 +147,8 @@ This repository contains the source code and documentation for the IT infrastruc
 - `POST /api/roles` - Create a new role (requires authentication)
 - `GET /api/roles` - Get all roles (requires authentication)
 - `GET /api/roles/:roleId` - Get a single role by ID (requires authentication)
-- `POST /api/roles/assign` - Assign a role to a user (requires authentication)
+- `GET /api/roles/user/employee/:employeeId` - Find user by employee ID (requires authentication)
+- `POST /api/roles/assign` - Assign a role to a user (requires authentication, accepts userId or employeeId)
 - `GET /api/roles/user/:userId` - Get all roles assigned to a user (requires authentication)
 - `DELETE /api/roles/assign/:userId/:roleId` - Remove a role assignment (requires authentication)
 
@@ -313,6 +314,30 @@ Story 1.1 includes comprehensive unit tests for:
 **Frontend:**
 - ✅ Authentication service functions
 - ✅ Component rendering tests
+
+### ✅ Story 1.2: Create & assign roles (Admin, IT Staff, Employee)
+**As an Admin, I want to create and assign roles (Admin, IT Staff, Employee) so that users have appropriate permissions.**
+
+**Backend:**
+- [x] Database schema for Role, User, and User_Role tables
+- [x] Role controller with functions: createRole, getAllRoles, getRoleById, assignRoleToUser, getUserRoles, removeRoleFromUser
+- [x] Role routes (`/api/roles/*`)
+- [x] Unit tests for role controller functions
+- [x] Integration tests for role API endpoints
+- [x] Default roles setup script (Admin, IT Staff, Employee)
+
+**Frontend:**
+- [x] Role management UI component
+- [x] Create role form with permissions
+- [x] List existing roles
+- [x] Assign role to user functionality
+- [x] Role service for API calls
+- [x] Navigation from Dashboard to Role Management
+
+**Test Coverage:**
+- ✅ Unit tests for all role controller functions (create, get, assign, remove)
+- ✅ Integration tests for role API endpoints
+- ✅ Error handling tests (missing data, invalid IDs, duplicates)
 
 ## 📄 License
 

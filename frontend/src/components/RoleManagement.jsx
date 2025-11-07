@@ -56,26 +56,20 @@ export default function RoleManagement() {
   };
 
   const handleSearchEmployee = async () => {
-
     if (!assignment.employeeId || assignment.employeeId.trim() === '') {
       setError('Please enter an employee ID');
-
       setFoundUser(null);
       return;
     }
 
     try {
       setSearching(true);
-
       setError('');
-
       const result = await findUserByEmployeeId(assignment.employeeId.trim());
       setFoundUser(result.user);
       setSuccess(`User found: ${result.user.fullName}`);
     } catch (err) {
-
       setError(err.message || 'User not found');
-
       setFoundUser(null);
     } finally {
       setSearching(false);
@@ -126,15 +120,22 @@ export default function RoleManagement() {
     if (!assignment.roleId) {
       setError('Please select a role');
 
+
+    if (!foundUser) {
+      setError('Please search and find a user by employee ID first');
+      return;
+    }
+
+    if (!assignment.roleId) {
+      setError('Please select a role');
+
       return;
     }
 
     try {
       await assignRoleToUser(null, parseInt(assignment.roleId), assignment.employeeId);
       setSuccess(`Role assigned successfully to ${foundUser.fullName}!`);
-
       setAssignment({ employeeId: '', roleId: '' });
-
       setFoundUser(null);
     } catch (err) {
       setError(err.message || "Failed to assign role");
@@ -274,9 +275,7 @@ export default function RoleManagement() {
             <form onSubmit={handleAssignRole} className="role-form">
               <div className="form-group">
                 <label htmlFor="employeeId">Employee ID *</label>
-
                 <div style={{ display: 'flex', gap: '8px' }}>
-
                   <input
                     type="text"
                     id="employeeId"
@@ -284,12 +283,10 @@ export default function RoleManagement() {
                     onChange={(e) => {
                       setAssignment({ ...assignment, employeeId: e.target.value });
                       setFoundUser(null);
-
                       setError('');
                     }}
                     onKeyPress={(e) => {
                       if (e.key === 'Enter' && !searching && assignment.employeeId.trim()) {
-
                         e.preventDefault();
                         handleSearchEmployee();
                       }
@@ -304,7 +301,6 @@ export default function RoleManagement() {
                     disabled={searching || !assignment.employeeId.trim()}
                     className="search-button"
                   >
-
                     {searching ? 'Searching...' : 'Search'}
                   </button>
                 </div>
@@ -322,7 +318,6 @@ export default function RoleManagement() {
                     <p style={{ margin: '4px 0', color: '#666' }}><strong>Email:</strong> {foundUser.email}</p>
                     {foundUser.department && (
                       <p style={{ margin: '4px 0', color: '#666' }}><strong>Department:</strong> {foundUser.department}</p>
-
                     )}
                   </div>
                 )}
@@ -346,9 +341,7 @@ export default function RoleManagement() {
                 </select>
               </div>
 
-
               <button type="submit" className="submit-button" disabled={!foundUser || !assignment.roleId}>
-
                 Assign Role
               </button>
             </form>
