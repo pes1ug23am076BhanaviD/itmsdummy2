@@ -5,7 +5,7 @@ import {
   findUserByEmployeeId,
   assignRoleToUser,
   getUserRoles,
-  removeRoleFromUser
+  removeRoleFromUser,
 } from "../services/roleService";
 import "./RoleManagement.css";
 
@@ -16,7 +16,6 @@ export default function RoleManagement() {
   const [success, setSuccess] = useState("");
   const [activeTab, setActiveTab] = useState("roles"); // 'roles' or 'assign'
 
-  // Form states
   const [newRole, setNewRole] = useState({
     roleName: "",
     description: "",
@@ -175,9 +174,7 @@ export default function RoleManagement() {
                   type="text"
                   id="roleName"
                   value={newRole.roleName}
-                  onChange={(e) =>
-                    setNewRole({ ...newRole, roleName: e.target.value })
-                  }
+                  onChange={(e) => setNewRole({ ...newRole, roleName: e.target.value })}
                   placeholder="e.g., Manager, Developer"
                   required
                   maxLength={50}
@@ -189,9 +186,7 @@ export default function RoleManagement() {
                 <textarea
                   id="description"
                   value={newRole.description}
-                  onChange={(e) =>
-                    setNewRole({ ...newRole, description: e.target.value })
-                  }
+                  onChange={(e) => setNewRole({ ...newRole, description: e.target.value })}
                   placeholder="Describe the role's purpose and responsibilities"
                   rows={3}
                 />
@@ -208,9 +203,7 @@ export default function RoleManagement() {
                         onChange={() => togglePermission(permission)}
                       />
                       <span>
-                        {permission
-                          .replace(/_/g, " ")
-                          .replace(/\b\w/g, (l) => l.toUpperCase())}
+                        {permission.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
                       </span>
                     </label>
                   ))}
@@ -247,9 +240,7 @@ export default function RoleManagement() {
                       </ul>
                     </div>
                     <div className="role-meta">
-                      <span>
-                        Created: {new Date(role.createdAt).toLocaleDateString()}
-                      </span>
+                      <span>Created: {new Date(role.createdAt).toLocaleDateString()}</span>
                     </div>
                   </div>
                 ))}
@@ -272,10 +263,7 @@ export default function RoleManagement() {
                     id="employeeId"
                     value={assignment.employeeId}
                     onChange={(e) => {
-                      setAssignment({
-                        ...assignment,
-                        employeeId: e.target.value,
-                      });
+                      setAssignment({ ...assignment, employeeId: e.target.value });
                       setFoundUser(null);
                       setError("");
                     }}
@@ -302,31 +290,21 @@ export default function RoleManagement() {
                     {searching ? "Searching..." : "Search"}
                   </button>
                 </div>
+
                 {foundUser && (
-                  <div
-                    className="user-info-card"
-                    style={{
-                      marginTop: "12px",
-                      padding: "12px",
-                      background: "#f0f7ff",
-                      border: "1px solid #4a90e2",
-                      borderRadius: "6px",
-                    }}
-                  >
-                    <h4 style={{ margin: "0 0 8px 0", color: "#333" }}>
-                      User Found:
-                    </h4>
-                    <p style={{ margin: "4px 0", color: "#666" }}>
+                  <div className="user-info-card">
+                    <h4>User Found:</h4>
+                    <p>
                       <strong>Name:</strong> {foundUser.fullName}
                     </p>
-                    <p style={{ margin: "4px 0", color: "#666" }}>
+                    <p>
                       <strong>Username:</strong> {foundUser.username}
                     </p>
-                    <p style={{ margin: "4px 0", color: "#666" }}>
+                    <p>
                       <strong>Email:</strong> {foundUser.email}
                     </p>
                     {foundUser.department && (
-                      <p style={{ margin: "4px 0", color: "#666" }}>
+                      <p>
                         <strong>Department:</strong> {foundUser.department}
                       </p>
                     )}
@@ -339,9 +317,7 @@ export default function RoleManagement() {
                 <select
                   id="roleId"
                   value={assignment.roleId}
-                  onChange={(e) =>
-                    setAssignment({ ...assignment, roleId: e.target.value })
-                  }
+                  onChange={(e) => setAssignment({ ...assignment, roleId: e.target.value })}
                   required
                   disabled={!foundUser}
                 >
