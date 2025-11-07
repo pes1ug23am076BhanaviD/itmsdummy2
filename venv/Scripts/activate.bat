@@ -8,7 +8,7 @@ if defined _OLD_CODEPAGE (
     "%SystemRoot%\System32\chcp.com" 65001 > nul
 )
 
-set VIRTUAL_ENV=C:\Users\Bhanavi D\sem 4\SEM 5\SE\Project\2.1\venv
+set VIRTUAL_ENV=D:\07 PES\01 Notes\Semester 5\SE\PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers\venv
 
 if not defined PROMPT set PROMPT=$P$G
 
