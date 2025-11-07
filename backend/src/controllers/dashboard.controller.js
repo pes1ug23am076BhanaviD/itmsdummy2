@@ -1,19 +1,77 @@
-// src/controllers/dashboard.controller.js
+const getAssets = async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    if (!pool) return res.status(500).json({ error: 'Database connection not available' });
 
-// Placeholder dashboard data
+    const start = Date.now();
 
-exports.getAssets = async (req, res) => {
-  res.json({ assets: ["Laptop", "Projector", "Router"] });
+    // Example optimized query: fetch only required fields
+    const [assets] = await pool.query('SELECT Asset_ID, Name, Status FROM Asset LIMIT 100');
+
+    const duration = Date.now() - start;
+    console.log(`Assets API responded in ${duration}ms`);
+
+    res.json({ success: true, data: assets });
+  } catch (err) {
+    console.error('Assets API error:', err.message);
+    res.status(500).json({ error: 'Failed to load assets' });
+  }
 };
 
-exports.getLicenses = async (req, res) => {
-  res.json({ licenses: ["Windows 10", "MS Office", "Adobe Photoshop"] });
+const getLicenses = async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    if (!pool) return res.status(500).json({ error: 'Database connection not available' });
+
+    const start = Date.now();
+    const [licenses] = await pool.query('SELECT License_ID, Name, Expiry_Date FROM License LIMIT 100');
+    const duration = Date.now() - start;
+    console.log(`Licenses API responded in ${duration}ms`);
+
+    res.json({ success: true, data: licenses });
+  } catch (err) {
+    console.error('Licenses API error:', err.message);
+    res.status(500).json({ error: 'Failed to load licenses' });
+  }
 };
 
-exports.getMonitoring = async (req, res) => {
-  res.json({ monitoring: ["Server CPU: 40%", "Memory: 65%", "Disk: 70%"] });
+const getMonitoring = async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    if (!pool) return res.status(500).json({ error: 'Database connection not available' });
+
+    const start = Date.now();
+    const [monitoring] = await pool.query('SELECT Server_ID, Status, CPU_Usage, Memory_Usage FROM Monitoring LIMIT 50');
+    const duration = Date.now() - start;
+    console.log(`Monitoring API responded in ${duration}ms`);
+
+    res.json({ success: true, data: monitoring });
+  } catch (err) {
+    console.error('Monitoring API error:', err.message);
+    res.status(500).json({ error: 'Failed to load monitoring data' });
+  }
 };
 
-exports.getReports = async (req, res) => {
-  res.json({ reports: ["Monthly Asset Report", "License Expiry Report"] });
+const getReports = async (req, res) => {
+  try {
+    const pool = req.app.locals.pool;
+    if (!pool) return res.status(500).json({ error: 'Database connection not available' });
+
+    const start = Date.now();
+    const [reports] = await pool.query('SELECT Report_ID, Title, Created_At FROM Reports ORDER BY Created_At DESC LIMIT 50');
+    const duration = Date.now() - start;
+    console.log(`Reports API responded in ${duration}ms`);
+
+    res.json({ success: true, data: reports });
+  } catch (err) {
+    console.error('Reports API error:', err.message);
+    res.status(500).json({ error: 'Failed to load reports' });
+  }
+};
+
+module.exports = {
+  getAssets,
+  getLicenses,
+  getMonitoring,
+  getReports
 };

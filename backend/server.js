@@ -3,19 +3,20 @@ const mysql = require('mysql2/promise');
 const cors = require('cors');
 require('dotenv').config();
 
-// Create Express app
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5001;
 
 // Middleware
 app.use(cors({
   origin: function (origin, callback) {
     if (!origin) return callback(null, true);
+
     if (process.env.NODE_ENV !== 'production') {
       if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
         return callback(null, true);
       }
     }
+
     const allowedOrigins = ['http://localhost:3000', 'http://localhost:3002'];
     if (allowedOrigins.includes(origin)) {
       callback(null, true);
@@ -28,7 +29,7 @@ app.use(cors({
 
 app.use(express.json());
 
-// Database connection
+// Database config
 const dbConfig = {
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
@@ -47,22 +48,23 @@ async function initDatabase() {
       queueLimit: 0
     });
 
-    await pool.execute('SELECT 1'); // Test connection
+    await pool.execute('SELECT 1'); // test connection
     app.locals.pool = pool;
 
     if (process.env.NODE_ENV !== 'test') {
-      console.log('Database connection pool created and tested');
+      console.log('✅ Database connection pool created and tested');
     }
-  } catch (error) {
+  } catch (err) {
     if (process.env.NODE_ENV !== 'test') {
-      console.error('Database connection error:', error.message);
+      console.error('❌ Database connection error:', err.message);
     }
     app.locals.pool = null;
   }
 }
 
-// Initialize database
-initDatabase();
+if (process.env.NODE_ENV !== 'test') {
+  initDatabase();
+}
 
 // Routes
 const authRoutes = require('./src/routes/auth.routes');
@@ -71,12 +73,11 @@ const roleRoutes = require('./src/routes/role.routes');
 app.use('/api/auth', authRoutes);
 app.use('/api/roles', roleRoutes);
 
-// Check if dashboard routes exist
 try {
   const dashboardRoutes = require('./src/routes/dashboard.routes');
   app.use('/api/dashboard', dashboardRoutes);
-} catch (error) {
-  // Dashboard routes not implemented yet, skip
+} catch {
+  // skip if not present
 }
 
 // Root route
@@ -110,12 +111,12 @@ app.get('/api/health', async (req, res) => {
   try {
     await pool.execute('SELECT 1');
     res.json({ status: 'ok', database: 'connected' });
-  } catch (error) {
-    res.status(500).json({ status: 'error', database: 'disconnected', error: error.message });
+  } catch (err) {
+    res.status(500).json({ status: 'error', database: 'disconnected', error: err.message });
   }
 });
 
-// Protected example route
+// Protected admin route
 app.get('/api/admin/dashboard', async (req, res) => {
   const { authenticateToken } = require('./src/middleware/auth');
   authenticateToken(req, res, () => {
@@ -126,12 +127,11 @@ app.get('/api/admin/dashboard', async (req, res) => {
   });
 });
 
-// Start server if run directly
+// Start server
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🚀 Server running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
   });
 }
 
-module.exports = app; // Export for testing
+module.exports = app;
