@@ -132,6 +132,40 @@ async function getRoleById(pool, roleId) {
 }
 
 /**
+ * Find user by employee ID
+ * @param {Object} pool - MySQL connection pool
+ * @param {string} employeeId - Employee ID
+ * @returns {Promise<Object>} User information
+ * @throws {Error} If user not found
+ */
+async function findUserByEmployeeId(pool, employeeId) {
+  if (!employeeId || typeof employeeId !== 'string') {
+    throw new Error('Valid employee ID is required');
+  }
+
+  const [rows] = await pool.execute(
+    'SELECT User_ID, Username, Email, Full_Name, Employee_ID, Department FROM User WHERE Employee_ID = ? AND Is_Active = 1',
+    [employeeId]
+  );
+
+  if (rows.length === 0) {
+    throw new Error('User not found with the provided employee ID');
+  }
+
+  return {
+    success: true,
+    user: {
+      id: rows[0].User_ID,
+      username: rows[0].Username,
+      email: rows[0].Email,
+      fullName: rows[0].Full_Name,
+      employeeId: rows[0].Employee_ID,
+      department: rows[0].Department
+    }
+  };
+}
+
+/**
  * Assign a role to a user
  * @param {Object} pool - MySQL connection pool
  * @param {number} userId - User ID
@@ -313,8 +347,8 @@ module.exports = {
   createRole,
   getAllRoles,
   getRoleById,
+  findUserByEmployeeId,
   assignRoleToUser,
   getUserRoles,
   removeRoleFromUser
 };
-

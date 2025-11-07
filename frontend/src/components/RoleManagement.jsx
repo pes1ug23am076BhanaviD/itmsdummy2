@@ -114,6 +114,16 @@ export default function RoleManagement() {
 
     if (!assignment.roleId) {
       setError('Please select a role');
+
+
+    if (!foundUser) {
+      setError('Please search and find a user by employee ID first');
+      return;
+    }
+
+    if (!assignment.roleId) {
+      setError('Please select a role');
+
       return;
     }
 
