@@ -4,8 +4,8 @@
   "description": "Backend API for IT Infrastructure Management System",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "node backend/server.js",
+    "dev": "nodemon backend/server.js",
     "test": "jest --coverage",
     "lint": "eslint .",
     "test:watch": "jest --watch",
