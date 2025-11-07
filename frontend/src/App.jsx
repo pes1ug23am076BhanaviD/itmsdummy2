@@ -1,10 +1,10 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
-import Login from './components/Login';
-import Dashboard from './components/Dashboard';
-import RoleManagement from './components/RoleManagement';
-import ProtectedRoute from './components/ProtectedRoute';
-import './App.css';
+import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import Login from "./components/Login";
+import Dashboard from "./components/Dashboard";
+import RoleManagement from "./components/RoleManagement";
+import ProtectedRoute from "./components/ProtectedRoute";
+import "./App.css";
 
 function AppRoutes() {
   const { isAuthenticated, loading } = useAuth();
@@ -12,14 +12,16 @@ function AppRoutes() {
   // Show loading while checking authentication
   if (loading) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        minHeight: '100vh',
-        color: 'white',
-        fontSize: '18px'
-      }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "100vh",
+          color: "white",
+          fontSize: "18px",
+        }}
+      >
         Loading...
       </div>
     );
@@ -27,10 +29,15 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route 
-        path="/login" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} 
+      {/* Login Page */}
+      <Route
+        path="/login"
+        element={
+          isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />
+        }
       />
+
+      {/* Dashboard Page (Protected) */}
       <Route
         path="/dashboard"
         element={
@@ -39,6 +46,8 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+
+      {/* Role Management Page (Protected) */}
       <Route
         path="/roles"
         element={
@@ -47,9 +56,16 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route 
-        path="/" 
-        element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />} 
+
+      {/* Default Redirect */}
+      <Route
+        path="/"
+        element={
+          <Navigate
+            to={isAuthenticated ? "/dashboard" : "/login"}
+            replace
+          />
+        }
       />
     </Routes>
   );
@@ -66,4 +82,3 @@ function App() {
 }
 
 export default App;
-
