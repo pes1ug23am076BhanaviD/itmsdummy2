@@ -3,25 +3,21 @@ const mysql = require('mysql2/promise');
 const cors = require('cors');
 require('dotenv').config();
 
+// Create Express app
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(cors({
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
-    
-    // In development, allow any localhost port
     if (process.env.NODE_ENV !== 'production') {
       if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
         return callback(null, true);
       }
     }
-    
-    // In production, only allow specific origins
     const allowedOrigins = ['http://localhost:3000', 'http://localhost:3002'];
-    if (allowedOrigins.indexOf(origin) !== -1) {
+    if (allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -29,6 +25,7 @@ app.use(cors({
   },
   credentials: true
 }));
+
 app.use(express.json());
 
 // Database connection
@@ -49,32 +46,38 @@ async function initDatabase() {
       connectionLimit: 10,
       queueLimit: 0
     });
-    
-    // Test the connection
-    await pool.execute('SELECT 1');
-    
-    // Store pool in app locals for use in routes
+
+    await pool.execute('SELECT 1'); // Test connection
     app.locals.pool = pool;
-    
-    // Only log if not in test environment
+
     if (process.env.NODE_ENV !== 'test') {
       console.log('Database connection pool created and tested');
     }
   } catch (error) {
-    // Only log database errors if not in test environment
     if (process.env.NODE_ENV !== 'test') {
       console.error('Database connection error:', error.message);
-      console.error('Make sure MySQL is running and .env file has correct credentials');
     }
-    
-    // Still set pool to null so routes can handle the error gracefully
     app.locals.pool = null;
   }
 }
 
-// Initialize database (don't await - let it run in background)
-// Routes will check if pool exists before using it
+// Initialize database
 initDatabase();
+
+// Routes
+const authRoutes = require('./src/routes/auth.routes');
+const roleRoutes = require('./src/routes/role.routes');
+
+app.use('/api/auth', authRoutes);
+app.use('/api/roles', roleRoutes);
+
+// Check if dashboard routes exist
+try {
+  const dashboardRoutes = require('./src/routes/dashboard.routes');
+  app.use('/api/dashboard', dashboardRoutes);
+} catch (error) {
+  // Dashboard routes not implemented yet, skip
+}
 
 // Root route
 app.get('/', (req, res) => {
@@ -83,17 +86,24 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     endpoints: {
       health: '/api/health',
-      login: 'POST /api/auth/login',
-      verify: 'GET /api/auth/verify',
-      logout: 'POST /api/auth/logout',
+      auth: {
+        login: 'POST /api/auth/login',
+        verify: 'GET /api/auth/verify',
+        logout: 'POST /api/auth/logout'
+      },
+      roles: {
+        create: 'POST /api/roles',
+        list: 'GET /api/roles',
+        get: 'GET /api/roles/:roleId',
+        findUserByEmployeeId: 'GET /api/roles/user/employee/:employeeId',
+        assign: 'POST /api/roles/assign',
+        getUserRoles: 'GET /api/roles/user/:userId',
+        remove: 'DELETE /api/roles/assign/:userId/:roleId'
+      },
       dashboard: 'GET /api/admin/dashboard'
     }
   });
 });
-
-// Routes
-const authRoutes = require('./src/routes/auth.routes');
-app.use('/api/auth', authRoutes);
 
 // Health check
 app.get('/api/health', async (req, res) => {
@@ -105,7 +115,7 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Protected route example
+// Protected example route
 app.get('/api/admin/dashboard', async (req, res) => {
   const { authenticateToken } = require('./src/middleware/auth');
   authenticateToken(req, res, () => {
@@ -116,15 +126,12 @@ app.get('/api/admin/dashboard', async (req, res) => {
   });
 });
 
-// Only start server if this file is run directly (not imported for testing)
-let server;
+// Start server if run directly
 if (require.main === module) {
-  // This file was run directly (e.g., `node server.js`)
-  server = app.listen(PORT, () => {
+  app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
     console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
   });
 }
 
 module.exports = app; // Export for testing
-

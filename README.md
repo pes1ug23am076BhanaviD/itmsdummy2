@@ -91,14 +91,25 @@ This repository contains the source code and documentation for the IT infrastruc
    - Username: `admin`
    - Password: `admin123`
 
-6. **Install Frontend Dependencies**
+6. **Setup Default Roles**
+   ```bash
+   # From project root
+   node database/setup-roles.js
+   ```
+   
+   This creates three default roles:
+   - **Admin** - Full system administration access
+   - **IT Staff** - IT infrastructure management permissions
+   - **Employee** - Basic employee access
+
+7. **Install Frontend Dependencies**
    ```bash
    # From project root
    cd frontend
    npm install
    ```
 
-7. **Run the Application**
+8. **Run the Application**
    
    **Backend:**
    ```bash
@@ -127,9 +138,21 @@ This repository contains the source code and documentation for the IT infrastruc
 
 ### API Endpoints
 
+**Authentication:**
 - `POST /api/auth/login` - Admin login
 - `GET /api/auth/verify` - Verify token and get current admin
 - `POST /api/auth/logout` - Logout
+
+**Roles:**
+- `POST /api/roles` - Create a new role (requires authentication)
+- `GET /api/roles` - Get all roles (requires authentication)
+- `GET /api/roles/:roleId` - Get a single role by ID (requires authentication)
+- `GET /api/roles/user/employee/:employeeId` - Find user by employee ID (requires authentication)
+- `POST /api/roles/assign` - Assign a role to a user (requires authentication, accepts userId or employeeId)
+- `GET /api/roles/user/:userId` - Get all roles assigned to a user (requires authentication)
+- `DELETE /api/roles/assign/:userId/:roleId` - Remove a role assignment (requires authentication)
+
+**Other:**
 - `GET /api/health` - Health check
 - `GET /api/admin/dashboard` - Protected admin dashboard (requires authentication)
 
@@ -158,7 +181,8 @@ PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers/
 │   └── package.json
 ├── database/
 │   ├── schema.sql            # Database schema
-│   └── setup-admin.js        # Admin user setup script
+│   ├── setup-admin.js        # Admin user setup script
+│   └── setup-roles.js        # Default roles setup script
 ├── src/                      # Legacy source code
 ├── tests/                     # Legacy tests
 ├── README.md                  # This file
@@ -190,6 +214,24 @@ PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers/
 - [x] Dashboard page
 - [x] Token-based authentication
 - [x] Unit tests for authentication service
+
+### ✅ Story 1.2: Create & assign roles (Admin, IT Staff, Employee)
+**As an Admin, I want to create and assign roles (Admin, IT Staff, Employee) so that users have appropriate permissions.**
+
+**Backend:**
+- [x] Database schema for Role, User, and User_Role tables
+- [x] Role controller with create, list, get, assign, and remove functions
+- [x] Role API routes (`/api/roles`, `/api/roles/assign`, etc.)
+- [x] Unit tests for all role controller functions
+- [x] Integration tests for role API endpoints
+- [x] Role setup script for default roles
+
+**Frontend:**
+- [x] Role management component with create role form
+- [x] Role assignment interface
+- [x] Role listing and display
+- [x] Permission management UI
+- [x] Role service for API integration
 
 ## 🛠️ Development Guidelines
 
@@ -272,6 +314,30 @@ Story 1.1 includes comprehensive unit tests for:
 **Frontend:**
 - ✅ Authentication service functions
 - ✅ Component rendering tests
+
+### ✅ Story 1.2: Create & assign roles (Admin, IT Staff, Employee)
+**As an Admin, I want to create and assign roles (Admin, IT Staff, Employee) so that users have appropriate permissions.**
+
+**Backend:**
+- [x] Database schema for Role, User, and User_Role tables
+- [x] Role controller with functions: createRole, getAllRoles, getRoleById, assignRoleToUser, getUserRoles, removeRoleFromUser
+- [x] Role routes (`/api/roles/*`)
+- [x] Unit tests for role controller functions
+- [x] Integration tests for role API endpoints
+- [x] Default roles setup script (Admin, IT Staff, Employee)
+
+**Frontend:**
+- [x] Role management UI component
+- [x] Create role form with permissions
+- [x] List existing roles
+- [x] Assign role to user functionality
+- [x] Role service for API calls
+- [x] Navigation from Dashboard to Role Management
+
+**Test Coverage:**
+- ✅ Unit tests for all role controller functions (create, get, assign, remove)
+- ✅ Integration tests for role API endpoints
+- ✅ Error handling tests (missing data, invalid IDs, duplicates)
 
 ## 📄 License
 
