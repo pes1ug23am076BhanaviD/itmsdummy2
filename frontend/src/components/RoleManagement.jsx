@@ -1,17 +1,13 @@
 import React from "react";
 import { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
 import {
   createRole,
   getAllRoles,
-  assignRoleToUser,
-  getUserRoles,
-  removeRoleFromUser
+  assignRoleToUser
 } from '../services/roleService';
 import './RoleManagement.css';
 
 export default function RoleManagement() {
-  const { admin } = useAuth();
   const [roles, setRoles] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -204,7 +200,7 @@ export default function RoleManagement() {
                       <strong>Permissions:</strong>
                       <ul>
                         {Object.entries(role.permissions || {})
-                          .filter(([_, value]) => value)
+                          .filter(([, value]) => value)
                           .map(([key]) => (
                             <li key={key}>{key.replace(/_/g, ' ')}</li>
                           ))}
