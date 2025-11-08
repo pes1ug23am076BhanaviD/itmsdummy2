@@ -10,6 +10,14 @@ import os
 from . import db
 from .models import Asset, SoftwareLicense, AssetMetric, AlertThreshold, AlertHistory
 
+feature/6.1-monitor-backup-logs
+# --- Blueprint Definition ---
+asset_bp = Blueprint('assets', __name__)
+
+# =========================================================
+#                ASSET MANAGEMENT ROUTES
+# =========================================================
+
 # --- 1. BLUEPRINT DEFINITION ---
 asset_bp = Blueprint("assets", __name__)
 
@@ -67,6 +75,8 @@ def validate_metric_data(data):
         value = validated_data[key]
         if not (0.0 <= value <= 100.0):
             errors[key] = f"{key} must be between 0.0 and 100.0."
+
+ feature/6.1-monitor-backup-logs
 
     if errors:
         return errors, None
