@@ -6,6 +6,14 @@ import { useEffect, useState } from "react";
 export default function Dashboard() {
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
+  const [dashboardData, setDashboardData] = useState({
+    assets: [],
+    licenses: [],
+    monitoring: [],
+    reports: []
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -81,6 +89,22 @@ export default function Dashboard() {
             <button onClick={() => navigate("/roles")} className="action-button">
               Manage Roles
             </button>
+          </div>
+        </div>
+
+        <div className="dashboard-sections">
+          <h2>Dashboard Data</h2>
+          <div className="section">
+            <h3>Assets ({dashboardData.assets.length})</h3>
+          </div>
+          <div className="section">
+            <h3>Licenses ({dashboardData.licenses.length})</h3>
+          </div>
+          <div className="section">
+            <h3>Monitoring ({dashboardData.monitoring.length})</h3>
+          </div>
+          <div className="section">
+            <h3>Reports ({dashboardData.reports.length})</h3>
           </div>
         </div>
       </div>

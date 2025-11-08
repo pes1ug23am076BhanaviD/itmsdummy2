@@ -112,8 +112,8 @@ describe('Role Controller', () => {
 
   describe('assignRoleToUser', () => {
     test('should assign role to user successfully', async () => {
-      const mockUser = { User_ID: 1 };
-      const mockRole = { Role_ID: 1 };
+      const mockUser = { User_ID: 1, Username: 'testuser', Full_Name: 'Test User' };
+      const mockRole = { Role_ID: 1, Role_Name: 'Admin' };
       const mockAssignment = {
         User_Role_ID: 1,
         User_ID: 1,
@@ -142,7 +142,7 @@ describe('Role Controller', () => {
     });
 
     test('should throw error if role not found', async () => {
-      const mockUser = { User_ID: 1 };
+      const mockUser = { User_ID: 1, Username: 'testuser', Full_Name: 'Test User' };
 
       mockExecute
         .mockResolvedValueOnce([[mockUser]])
