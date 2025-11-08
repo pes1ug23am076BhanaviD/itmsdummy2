@@ -1,4 +1,42 @@
 const { generateToken, comparePassword } = require('../utils/auth');
+const DEFAULT_MODULES = ['assets', 'licenses', 'monitoring', 'reports', 'roles'];
+
+async function getRoleDetails(pool, roleName) {
+  if (!pool || !roleName || typeof roleName !== 'string') {
+    return { permissions: null, modules: null };
+  }
+
+  try {
+    const [roleRows] = await pool.execute(
+      'SELECT Permissions FROM Role WHERE Role_Name = ? AND Is_Active = 1',
+      [roleName]
+    );
+
+    if (!roleRows || roleRows.length === 0) {
+      return { permissions: null, modules: null };
+    }
+
+    const rawPermissions = roleRows[0].Permissions;
+    const parsedPermissions = typeof rawPermissions === 'string'
+      ? JSON.parse(rawPermissions)
+      : rawPermissions || null;
+
+    const modules = Array.isArray(parsedPermissions?.modules)
+      ? [...new Set(parsedPermissions.modules
+          .filter((module) => typeof module === 'string')
+          .map((module) => module.trim().toLowerCase())
+          .filter(Boolean))]
+      : null;
+
+    return {
+      permissions: parsedPermissions,
+      modules
+    };
+  } catch (error) {
+    console.error('Error fetching role details:', error);
+    return { permissions: null, modules: null };
+  }
+}
 
 /**
  * Login controller - authenticates admin user
@@ -36,6 +74,12 @@ async function loginAdmin(pool, username, password) {
     throw new Error('Invalid username or password');
   }
 
+  const { permissions, modules } = await getRoleDetails(pool, admin.Role);
+  const assignedModules = Array.isArray(modules) && modules.length > 0 ? modules : DEFAULT_MODULES;
+  const permissionsWithModules = permissions
+    ? { ...permissions, modules: assignedModules }
+    : null;
+
   // Generate JWT token
   const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
   const token = generateToken(
@@ -63,7 +107,9 @@ async function loginAdmin(pool, username, password) {
       username: admin.Username,
       email: admin.Email,
       fullName: admin.Full_Name,
-      role: admin.Role
+      role: admin.Role,
+      permissions: permissionsWithModules,
+      modules: assignedModules
     }
   };
 }
@@ -89,6 +135,12 @@ async function getCurrentAdmin(pool, adminId) {
     throw new Error('Admin not found');
   }
 
+  const { permissions, modules } = await getRoleDetails(pool, rows[0].Role);
+  const assignedModules = Array.isArray(modules) && modules.length > 0 ? modules : DEFAULT_MODULES;
+  const permissionsWithModules = permissions
+    ? { ...permissions, modules: assignedModules }
+    : null;
+
   return {
     authenticated: true,
     admin: {
@@ -96,7 +148,9 @@ async function getCurrentAdmin(pool, adminId) {
       username: rows[0].Username,
       email: rows[0].Email,
       fullName: rows[0].Full_Name,
-      role: rows[0].Role
+      role: rows[0].Role,
+      permissions: permissionsWithModules,
+      modules: assignedModules
     }
   };
 }
