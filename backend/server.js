@@ -69,9 +69,11 @@ if (process.env.NODE_ENV !== 'test') {
 // Routes
 const authRoutes = require('./src/routes/auth.routes');
 const roleRoutes = require('./src/routes/role.routes');
+const assetRoutes = require('./src/routes/asset.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/roles', roleRoutes);
+app.use('/api/assets', assetRoutes);
 
 try {
   const dashboardRoutes = require('./src/routes/dashboard.routes');
