@@ -1,6 +1,5 @@
 const { loginAdmin, getCurrentAdmin } = require('../../src/controllers/auth.controller');
 const { hashPassword } = require('../../src/utils/auth');
-const mysql = require('mysql2/promise');
 
 // Mock dependencies
 jest.mock('../../src/utils/auth', () => {
@@ -16,7 +15,6 @@ const { comparePassword, generateToken } = require('../../src/utils/auth');
 
 describe('Auth Controller', () => {
   let mockPool;
-  let mockConnection;
   let mockExecute;
 
   beforeEach(() => {
@@ -25,9 +23,6 @@ describe('Auth Controller', () => {
     
     // Setup mock connection pool
     mockExecute = jest.fn();
-    mockConnection = {
-      execute: mockExecute
-    };
     mockPool = {
       execute: mockExecute
     };

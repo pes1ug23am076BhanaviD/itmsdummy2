@@ -1,7 +1,8 @@
+/* global jest, describe, test, expect */
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { AuthProvider } from '../../contexts/AuthContext';
+import PropTypes from 'prop-types';
 import Dashboard from '../Dashboard';
 
 const mockAdmin = {
@@ -12,13 +13,37 @@ const mockAdmin = {
 };
 
 // Mock useAuth
-jest.mock('../../contexts/AuthContext', () => ({
-  useAuth: () => ({
-    admin: mockAdmin,
-    logout: jest.fn(),
-  }),
-  AuthProvider: ({ children }) => <>{children}</>
-}));
+jest.mock('../../contexts/AuthContext', () => {
+  const React = require('react');
+  const PropTypes = require('prop-types');
+  function AuthProvider({ children }) {
+    return <>{children}</>;
+  }
+  AuthProvider.propTypes = {
+    children: PropTypes.node
+  };
+  return {
+    useAuth: () => ({
+      admin: mockAdmin,
+      logout: jest.fn(),
+    }),
+    AuthProvider
+  };
+});
+
+function TestComponent({ children }) {
+  return <div>{children}</div>;
+}
+
+TestComponent.propTypes = {
+  children: PropTypes.node
+};
+
+// Add prop-types for AuthProvider mock
+const { AuthProvider } = require('../../contexts/AuthContext');
+AuthProvider.propTypes = {
+  children: PropTypes.node
+};
 
 describe('Dashboard Component', () => {
   test('renders admin info correctly', () => {
@@ -46,13 +71,23 @@ describe('Dashboard Component', () => {
 
   test('logout button calls logout function', () => {
     const mockLogout = jest.fn();
-    jest.mock('../../contexts/AuthContext', () => ({
-      useAuth: () => ({
-        admin: mockAdmin,
-        logout: mockLogout
-      }),
-      AuthProvider: ({ children }) => <>{children}</>
-    }));
+    jest.mock('../../contexts/AuthContext', () => {
+      const React = require('react');
+      const PropTypes = require('prop-types');
+      function AuthProvider({ children }) {
+        return <>{children}</>;
+      }
+      AuthProvider.propTypes = {
+        children: PropTypes.node
+      };
+      return {
+        useAuth: () => ({
+          admin: mockAdmin,
+          logout: mockLogout
+        }),
+        AuthProvider
+      };
+    });
 
     render(
       <MemoryRouter>
