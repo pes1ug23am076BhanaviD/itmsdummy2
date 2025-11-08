@@ -11,11 +11,18 @@ const {
   removeRoleFromUser
 } = require('../controllers/role.controller');
 
+function requireAdmin(req, res, next) {
+  if (!req.user?.adminId) {
+    return res.status(403).json({ error: 'Admin privileges are required for this action' });
+  }
+  next();
+}
+
 /**
  * POST /api/roles
  * Create a new role (Admin only)
  */
-router.post('/', authenticateToken, async (req, res) => {
+router.post('/', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { roleName, description, permissions } = req.body;
     const pool = req.app.locals.pool;
@@ -45,7 +52,7 @@ router.post('/', authenticateToken, async (req, res) => {
  * GET /api/roles
  * Get all roles
  */
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const includeInactive = req.query.includeInactive === 'true';
     const pool = req.app.locals.pool;
@@ -66,7 +73,7 @@ router.get('/', authenticateToken, async (req, res) => {
  * GET /api/roles/:roleId
  * Get a single role by ID
  */
-router.get('/:roleId', authenticateToken, async (req, res) => {
+router.get('/:roleId', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const roleId = parseInt(req.params.roleId);
     const pool = req.app.locals.pool;
@@ -131,7 +138,7 @@ router.get('/user/employee/:employeeId', authenticateToken, async (req, res) => 
  * Assign a role to a user (Admin only)
  * Accepts either userId or employeeId
  */
-router.post('/assign', authenticateToken, async (req, res) => {
+router.post('/assign', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { userId, employeeId, roleId } = req.body;
     const pool = req.app.locals.pool;
@@ -208,7 +215,7 @@ router.get('/user/:userId', authenticateToken, async (req, res) => {
  * DELETE /api/roles/assign/:userId/:roleId
  * Remove a role assignment from a user (Admin only)
  */
-router.delete('/assign/:userId/:roleId', authenticateToken, async (req, res) => {
+router.delete('/assign/:userId/:roleId', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const userId = parseInt(req.params.userId);
     const roleId = parseInt(req.params.roleId);

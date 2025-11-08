@@ -1,6 +1,6 @@
 import React from "react";
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import './Login.css';
 
@@ -76,6 +76,9 @@ export default function Login() {
 
         <div className="login-footer">
           <p>Default: admin / admin123</p>
+          <p>
+            Employee? <Link to="/employee/login">Access employee portal</Link>
+          </p>
         </div>
       </div>
     </div>

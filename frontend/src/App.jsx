@@ -1,10 +1,14 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { EmployeeAuthProvider } from './contexts/EmployeeAuthContext';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import RoleManagement from './components/RoleManagement';
 import ProtectedRoute from './components/ProtectedRoute';
+import EmployeeLogin from './components/EmployeeLogin';
+import EmployeeAssets from './components/EmployeeAssets';
+import EmployeeProtectedRoute from './components/EmployeeProtectedRoute';
 import './App.css';
 
 function AppRoutes() {
@@ -31,6 +35,18 @@ function AppRoutes() {
       <Route 
         path="/login" 
         element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} 
+      />
+      <Route
+        path="/employee/login"
+        element={<EmployeeLogin />}
+      />
+      <Route
+        path="/employee/assets"
+        element={
+          <EmployeeProtectedRoute>
+            <EmployeeAssets />
+          </EmployeeProtectedRoute>
+        }
       />
       <Route
         path="/dashboard"
@@ -60,7 +76,9 @@ function App() {
   return (
     <Router>
       <AuthProvider>
-        <AppRoutes />
+        <EmployeeAuthProvider>
+          <AppRoutes />
+        </EmployeeAuthProvider>
       </AuthProvider>
     </Router>
   );
