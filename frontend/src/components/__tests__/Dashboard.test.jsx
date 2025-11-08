@@ -1,5 +1,5 @@
-/* global jest, describe, test, expect */
-import React from 'react';
+/* global jest, describe, test, expect, beforeEach */
+/* eslint react/react-in-jsx-scope: 0 */
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Dashboard from '../Dashboard';
@@ -19,8 +19,6 @@ jest.mock('react-router-dom', () => {
 jest.mock('axios');
 
 jest.mock('../../contexts/AuthContext', () => {
-  const React = require('react');
-
   const mockUseAuth = jest.fn();
 
   const AuthProvider = ({ children }) => children;
