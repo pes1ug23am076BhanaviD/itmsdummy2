@@ -1,39 +1,36 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import React, { useState, useEffect } from "react";
 import {
   createRole,
   getAllRoles,
   findUserByEmployeeId,
   assignRoleToUser,
-  getUserRoles,
-  removeRoleFromUser
-} from '../services/roleService';
-import './RoleManagement.css';
+} from "../services/roleService";
+import "./RoleManagement.css";
 
 export default function RoleManagement() {
-  const { admin } = useAuth();
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [activeTab, setActiveTab] = useState('roles'); // 'roles' or 'assign'
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [activeTab, setActiveTab] = useState("roles"); // 'roles' or 'assign'
 
-  // Form states
   const [newRole, setNewRole] = useState({
-    roleName: '',
-    description: '',
+    roleName: "",
+    description: "",
     permissions: {
       manage_users: false,
       manage_roles: false,
       manage_infrastructure: false,
       view_reports: false,
-      manage_settings: false
-    }
+      manage_settings: false,
+    },
   });
 
   const [assignment, setAssignment] = useState({
     employeeId: '',
     roleId: ''
+    employeeId: "",
+    roleId: "",
   });
 
   const [foundUser, setFoundUser] = useState(null);
@@ -46,11 +43,11 @@ export default function RoleManagement() {
   const loadData = async () => {
     try {
       setLoading(true);
-      setError('');
+      setError("");
       const rolesData = await getAllRoles();
       setRoles(rolesData.roles || []);
     } catch (err) {
-      setError(err.message || 'Failed to load data');
+      setError(err.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -59,6 +56,8 @@ export default function RoleManagement() {
   const handleSearchEmployee = async () => {
     if (!assignment.employeeId || assignment.employeeId.trim() === '') {
       setError('Please enter an employee ID');
+    if (!assignment.employeeId || assignment.employeeId.trim() === "") {
+      setError("Please enter an employee ID");
       setFoundUser(null);
       return;
     }
@@ -66,11 +65,13 @@ export default function RoleManagement() {
     try {
       setSearching(true);
       setError('');
+      setError("");
       const result = await findUserByEmployeeId(assignment.employeeId.trim());
       setFoundUser(result.user);
       setSuccess(`User found: ${result.user.fullName}`);
     } catch (err) {
       setError(err.message || 'User not found');
+      setError(err.message || "User not found");
       setFoundUser(null);
     } finally {
       setSearching(false);
@@ -79,41 +80,47 @@ export default function RoleManagement() {
 
   const handleCreateRole = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
-      await createRole(newRole.roleName, newRole.description, newRole.permissions);
-      setSuccess('Role created successfully!');
+      await createRole(
+        newRole.roleName,
+        newRole.description,
+        newRole.permissions
+      );
+      setSuccess("Role created successfully!");
       setNewRole({
-        roleName: '',
-        description: '',
+        roleName: "",
+        description: "",
         permissions: {
           manage_users: false,
           manage_roles: false,
           manage_infrastructure: false,
           view_reports: false,
-          manage_settings: false
-        }
+          manage_settings: false,
+        },
       });
       loadData();
     } catch (err) {
-      setError(err.message || 'Failed to create role');
+      setError(err.message || "Failed to create role");
     }
   };
 
   const handleAssignRole = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     if (!foundUser) {
       setError('Please search and find a user by employee ID first');
+      setError("Please search and find a user by employee ID first");
       return;
     }
 
     if (!assignment.roleId) {
       setError('Please select a role');
+      setError("Please select a role");
       return;
     }
 
@@ -121,9 +128,16 @@ export default function RoleManagement() {
       await assignRoleToUser(null, parseInt(assignment.roleId), assignment.employeeId);
       setSuccess(`Role assigned successfully to ${foundUser.fullName}!`);
       setAssignment({ employeeId: '', roleId: '' });
+      await assignRoleToUser(
+        null,
+        parseInt(assignment.roleId, 10),
+        assignment.employeeId
+      );
+      setSuccess(`Role assigned successfully to ${foundUser.fullName}!`);
+      setAssignment({ employeeId: "", roleId: "" });
       setFoundUser(null);
     } catch (err) {
-      setError(err.message || 'Failed to assign role');
+      setError(err.message || "Failed to assign role");
     }
   };
 
@@ -132,8 +146,8 @@ export default function RoleManagement() {
       ...newRole,
       permissions: {
         ...newRole.permissions,
-        [permission]: !newRole.permissions[permission]
-      }
+        [permission]: !newRole.permissions[permission],
+      },
     });
   };
 
@@ -153,20 +167,20 @@ export default function RoleManagement() {
 
       <div className="tabs">
         <button
-          className={`tab ${activeTab === 'roles' ? 'active' : ''}`}
-          onClick={() => setActiveTab('roles')}
+          className={`tab ${activeTab === "roles" ? "active" : ""}`}
+          onClick={() => setActiveTab("roles")}
         >
           Manage Roles
         </button>
         <button
-          className={`tab ${activeTab === 'assign' ? 'active' : ''}`}
-          onClick={() => setActiveTab('assign')}
+          className={`tab ${activeTab === "assign" ? "active" : ""}`}
+          onClick={() => setActiveTab("assign")}
         >
           Assign Roles
         </button>
       </div>
 
-      {activeTab === 'roles' && (
+      {activeTab === "roles" && (
         <div className="role-management-content">
           <div className="create-role-section">
             <h2>Create New Role</h2>
@@ -177,7 +191,9 @@ export default function RoleManagement() {
                   type="text"
                   id="roleName"
                   value={newRole.roleName}
-                  onChange={(e) => setNewRole({ ...newRole, roleName: e.target.value })}
+                  onChange={(e) =>
+                    setNewRole({ ...newRole, roleName: e.target.value })
+                  }
                   placeholder="e.g., Manager, Developer"
                   required
                   maxLength={50}
@@ -189,7 +205,9 @@ export default function RoleManagement() {
                 <textarea
                   id="description"
                   value={newRole.description}
-                  onChange={(e) => setNewRole({ ...newRole, description: e.target.value })}
+                  onChange={(e) =>
+                    setNewRole({ ...newRole, description: e.target.value })
+                  }
                   placeholder="Describe the role's purpose and responsibilities"
                   rows={3}
                 />
@@ -205,7 +223,11 @@ export default function RoleManagement() {
                         checked={newRole.permissions[permission]}
                         onChange={() => togglePermission(permission)}
                       />
-                      <span>{permission.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</span>
+                      <span>
+                        {permission
+                          .replace(/_/g, " ")
+                          .replace(/\b\w/g, (l) => l.toUpperCase())}
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -231,17 +253,19 @@ export default function RoleManagement() {
                       <strong>Permissions:</strong>
                       <ul>
                         {Object.entries(role.permissions || {})
-                          .filter(([_, value]) => value)
+                          .filter(([, value]) => value)
                           .map(([key]) => (
-                            <li key={key}>{key.replace(/_/g, ' ')}</li>
+                            <li key={key}>{key.replace(/_/g, " ")}</li>
                           ))}
-                        {Object.values(role.permissions || {}).every(v => !v) && (
+                        {Object.values(role.permissions || {}).every((v) => !v) && (
                           <li>No permissions</li>
                         )}
                       </ul>
                     </div>
                     <div className="role-meta">
-                      <span>Created: {new Date(role.createdAt).toLocaleDateString()}</span>
+                      <span>
+                        Created: {new Date(role.createdAt).toLocaleDateString()}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -251,7 +275,7 @@ export default function RoleManagement() {
         </div>
       )}
 
-      {activeTab === 'assign' && (
+      {activeTab === "assign" && (
         <div className="role-management-content">
           <div className="assign-role-section">
             <h2>Assign Role to User</h2>
@@ -259,6 +283,7 @@ export default function RoleManagement() {
               <div className="form-group">
                 <label htmlFor="employeeId">Employee ID *</label>
                 <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: "flex", gap: "8px" }}>
                   <input
                     type="text"
                     id="employeeId"
@@ -270,6 +295,14 @@ export default function RoleManagement() {
                     }}
                     onKeyPress={(e) => {
                       if (e.key === 'Enter' && !searching && assignment.employeeId.trim()) {
+                      setError("");
+                    }}
+                    onKeyPress={(e) => {
+                      if (
+                        e.key === "Enter" &&
+                        !searching &&
+                        assignment.employeeId.trim()
+                      ) {
                         e.preventDefault();
                         handleSearchEmployee();
                       }
@@ -301,6 +334,36 @@ export default function RoleManagement() {
                     <p style={{ margin: '4px 0', color: '#666' }}><strong>Email:</strong> {foundUser.email}</p>
                     {foundUser.department && (
                       <p style={{ margin: '4px 0', color: '#666' }}><strong>Department:</strong> {foundUser.department}</p>
+                    {searching ? "Searching..." : "Search"}
+                  </button>
+                </div>
+                {foundUser && (
+                  <div
+                    className="user-info-card"
+                    style={{
+                      marginTop: "12px",
+                      padding: "12px",
+                      background: "#f0f7ff",
+                      border: "1px solid #4a90e2",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    <h4 style={{ margin: "0 0 8px 0", color: "#333" }}>
+                      User Found:
+                    </h4>
+                    <p style={{ margin: "4px 0", color: "#666" }}>
+                      <strong>Name:</strong> {foundUser.fullName}
+                    </p>
+                    <p style={{ margin: "4px 0", color: "#666" }}>
+                      <strong>Username:</strong> {foundUser.username}
+                    </p>
+                    <p style={{ margin: "4px 0", color: "#666" }}>
+                      <strong>Email:</strong> {foundUser.email}
+                    </p>
+                    {foundUser.department && (
+                      <p style={{ margin: "4px 0", color: "#666" }}>
+                        <strong>Department:</strong> {foundUser.department}
+                      </p>
                     )}
                   </div>
                 )}
@@ -311,7 +374,9 @@ export default function RoleManagement() {
                 <select
                   id="roleId"
                   value={assignment.roleId}
-                  onChange={(e) => setAssignment({ ...assignment, roleId: e.target.value })}
+                  onChange={(e) =>
+                    setAssignment({ ...assignment, roleId: e.target.value })
+                  }
                   required
                   disabled={!foundUser}
                 >
@@ -325,6 +390,11 @@ export default function RoleManagement() {
               </div>
 
               <button type="submit" className="submit-button" disabled={!foundUser || !assignment.roleId}>
+              <button
+                type="submit"
+                className="submit-button"
+                disabled={!foundUser || !assignment.roleId}
+              >
                 Assign Role
               </button>
             </form>
@@ -334,4 +404,3 @@ export default function RoleManagement() {
     </div>
   );
 }
-

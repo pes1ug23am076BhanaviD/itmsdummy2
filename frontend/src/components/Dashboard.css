@@ -51,6 +51,16 @@
   gap: 24px;
 }
 
+.dashboard-alert {
+  background: #ffe5e5;
+  color: #b00020;
+  padding: 16px 24px;
+  border-radius: 8px;
+  border: 1px solid #f5c2c7;
+  margin-bottom: 24px;
+  font-size: 15px;
+}
+
 .info-card,
 .welcome-card {
   background: white;
@@ -122,6 +132,12 @@
   gap: 16px;
   flex-wrap: wrap;
   margin-top: 20px;
+}
+
+.no-actions {
+  color: #666;
+  font-size: 14px;
+  margin: 4px 0;
 }
 
 .action-button {
@@ -203,3 +219,34 @@
   color: #c2185b;
 }
 
+.dashboard-sections {
+  background: white;
+  padding: 32px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-sections h2 {
+  margin: 0;
+  color: #333;
+}
+
+.section {
+  background: #f9fbff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.section h3 {
+  margin: 0;
+  color: #333;
+}
+
+.no-data {
+  color: #666;
+  font-size: 14px;
+}

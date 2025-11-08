@@ -240,4 +240,3 @@ router.delete('/assign/:userId/:roleId', authenticateToken, async (req, res) => 
 });
 
 module.exports = router;
-
