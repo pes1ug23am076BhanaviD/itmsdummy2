@@ -40,7 +40,8 @@ function checkModuleAccess(moduleName) {
       }
 
       return res.status(401).json({ error: 'User information not found' });
-    } catch (error) {
+    } catch (err) {
+      console.error('Error checking module access:', err);
       return res.status(500).json({ error: 'Error checking module access' });
     }
   };

@@ -30,6 +30,7 @@ export default function ProtectedRoute({ children, employeeRoute = false }) {
 }
 
 ProtectedRoute.propTypes = {
-  children: PropTypes.node.isRequired
+  children: PropTypes.node.isRequired,
+  employeeRoute: PropTypes.bool
 };
 

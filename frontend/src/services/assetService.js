@@ -1,4 +1,5 @@
 import axios from 'axios';
+import employeeClient from './employeeAuthService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -14,7 +15,7 @@ const assetApiClient = axios.create({
 assetApiClient.interceptors.request.use(
   (config) => {
     const adminToken = localStorage.getItem('token');
-    const employeeToken = localStorage.getItem('employee_token');
+    const employeeToken = localStorage.getItem('employee_token') || localStorage.getItem('employeeToken');
     const token = adminToken || employeeToken;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -31,9 +32,10 @@ assetApiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      const isEmployee = localStorage.getItem('employee_token');
+      const isEmployee = localStorage.getItem('employee_token') || localStorage.getItem('employeeToken');
       if (isEmployee) {
         localStorage.removeItem('employee_token');
+        localStorage.removeItem('employeeToken');
         localStorage.removeItem('employee');
         window.location.href = '/employee/login';
       } else {
@@ -91,6 +93,15 @@ export async function assignAssetToEmployee(assetId, userId, notes) {
     throw new Error(
       error.response?.data?.error || error.message || 'Failed to assign asset'
     );
+  }
+}
+
+export async function getAssignedAssets() {
+  try {
+    const response = await employeeClient.get('/assets/my');
+    return response.data;
+  } catch (error) {
+    throw new Error(error.response?.data?.error || error.message || 'Failed to load assets');
   }
 }
 

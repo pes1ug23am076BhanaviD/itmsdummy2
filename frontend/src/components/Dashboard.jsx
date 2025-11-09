@@ -76,10 +76,12 @@ export default function Dashboard() {
     settings: { name: 'Settings', route: '/settings', description: 'System settings' }
   };
 
-  // Filter modules based on user's access
-  const accessibleModules = modules.length > 0 
-    ? modules.map(module => allModules[module]).filter(Boolean)
-    : Object.values(allModules); // If no modules specified, show all (for backward compatibility)
+  const accessibleModules = useMemo(() => {
+    if (Array.isArray(modules) && modules.length > 0) {
+      return modules.map((module) => allModules[module]).filter(Boolean);
+    }
+    return Object.values(allModules);
+  }, [modules]);
 
   const handleLogout = async () => {
     await logout();
@@ -200,19 +202,28 @@ export default function Dashboard() {
             <p className="no-modules">No modules available. Please contact your administrator.</p>
           ) : (
             <div className="modules-grid">
-              {accessibleModules.map((module, index) => (
-                <div 
-                  key={index} 
-                  className="action-card" 
+              {accessibleModules.map((module) => (
+                <div
+                  key={module.route}
+                  className="action-card"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate(module.route)}
+                  onKeyUp={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      navigate(module.route);
+                    }
+                  }}
                 >
                   <h3>{module.name}</h3>
                   <p>{module.description}</p>
-                  <button className="action-button">Access Module →</button>
+                  <span className="action-link">Open Module →</span>
                 </div>
               ))}
             </div>
           )}
+        </div>
+
         <div className="welcome-card">
           <h2>Quick Actions</h2>
           <div className="quick-actions">

@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import PropTypes from 'prop-types';
 import { loginEmployee, logoutEmployee, verifyEmployeeToken, getStoredEmployee, isEmployeeAuthenticated } from '../services/employeeService';
 import { getMyAssets } from '../services/assetService';
 
@@ -23,19 +24,20 @@ export function EmployeeProvider({ children }) {
             try {
               const assetsData = await getMyAssets();
               setAssets(assetsData.assets || []);
-            } catch (err) {
-              console.error('Error fetching assets:', err);
+            } catch (assetsError) {
+              console.error('Error fetching assets:', assetsError);
               setAssets([]);
             }
-          } catch (err) {
+          } catch (verifyError) {
+            console.error('Employee token verification failed:', verifyError);
             setEmployee(null);
             setAssets([]);
             localStorage.removeItem('employee_token');
             localStorage.removeItem('employee');
           }
         }
-      } catch (err) {
-        console.error('Auth check error:', err);
+      } catch (authError) {
+        console.error('Auth check error:', authError);
         setEmployee(null);
         setAssets([]);
       } finally {
@@ -56,16 +58,16 @@ export function EmployeeProvider({ children }) {
       try {
         const assetsData = await getMyAssets();
         setAssets(assetsData.assets || []);
-      } catch (err) {
-        console.error('Error fetching assets:', err);
+      } catch (assetsError) {
+        console.error('Error fetching assets:', assetsError);
         setAssets([]);
       }
       
       await new Promise(resolve => setTimeout(resolve, 100));
       return response;
-    } catch (err) {
-      setError(err.message);
-      throw err;
+    } catch (loginError) {
+      setError(loginError.message);
+      throw loginError;
     }
   };
 
@@ -83,8 +85,8 @@ export function EmployeeProvider({ children }) {
     try {
       const assetsData = await getMyAssets();
       setAssets(assetsData.assets || []);
-    } catch (err) {
-      console.error('Error refreshing assets:', err);
+    } catch (refreshError) {
+      console.error('Error refreshing assets:', refreshError);
     }
   };
 
@@ -101,6 +103,10 @@ export function EmployeeProvider({ children }) {
 
   return <EmployeeContext.Provider value={value}>{children}</EmployeeContext.Provider>;
 }
+
+EmployeeProvider.propTypes = {
+  children: PropTypes.node.isRequired
+};
 
 export function useEmployee() {
   const context = useContext(EmployeeContext);

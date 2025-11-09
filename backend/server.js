@@ -6,9 +6,8 @@ require('dotenv').config();
 const app = express();
 const PORT = process.env.PORT || 5001;
 
-// Middleware
 app.use(cors({
-  origin: function (origin, callback) {
+  origin(origin, callback) {
     if (!origin) return callback(null, true);
 
     if (process.env.NODE_ENV !== 'production') {
@@ -29,7 +28,6 @@ app.use(cors({
 
 app.use(express.json());
 
-// Database config
 const dbConfig = {
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
@@ -48,7 +46,7 @@ async function initDatabase() {
       queueLimit: 0
     });
 
-    await pool.execute('SELECT 1'); // test connection
+    await pool.execute('SELECT 1');
     app.locals.pool = pool;
 
     if (process.env.NODE_ENV !== 'test') {
@@ -66,21 +64,25 @@ if (process.env.NODE_ENV !== 'test') {
   initDatabase();
 }
 
-// Routes
 const authRoutes = require('./src/routes/auth.routes');
 const roleRoutes = require('./src/routes/role.routes');
+const moduleRoutes = require('./src/routes/module.routes');
+const employeeRoutes = require('./src/routes/employee.routes');
+const assetRoutes = require('./src/routes/asset.routes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/roles', roleRoutes);
+app.use('/api/modules', moduleRoutes);
+app.use('/api/employee', employeeRoutes);
+app.use('/api/assets', assetRoutes);
 
 try {
   const dashboardRoutes = require('./src/routes/dashboard.routes');
   app.use('/api/dashboard', dashboardRoutes);
 } catch {
-  // skip if not present
+  // optional dashboard routes may not exist in all deployments
 }
 
-// Root route
 app.get('/', (req, res) => {
   res.json({
     message: 'IT Infrastructure Management System API',
@@ -102,8 +104,8 @@ app.get('/', (req, res) => {
         remove: 'DELETE /api/roles/assign/:userId/:roleId'
       },
       modules: {
-        getAdminModules: 'GET /api/modules/admin',
-        getUserModules: 'GET /api/modules/user/:userId'
+        admin: 'GET /api/modules/admin',
+        user: 'GET /api/modules/user/:userId'
       },
       employee: {
         register: 'POST /api/employee/register',
@@ -113,43 +115,22 @@ app.get('/', (req, res) => {
       },
       assets: {
         myAssets: 'GET /api/assets/my-assets',
+        my: 'GET /api/assets/my',
         list: 'GET /api/assets',
         create: 'POST /api/assets',
         assign: 'POST /api/assets/assign'
       },
-      dashboard: 'GET /api/admin/dashboard'
-    }
-  });
-});
-
-// Routes
-const authRoutes = require('./src/routes/auth.routes');
-app.use('/api/auth', authRoutes);
-
-const roleRoutes = require('./src/routes/role.routes');
-app.use('/api/roles', roleRoutes);
-
-const moduleRoutes = require('./src/routes/module.routes');
-app.use('/api/modules', moduleRoutes);
-
-const employeeRoutes = require('./src/routes/employee.routes');
-app.use('/api/employee', employeeRoutes);
-
-const assetRoutes = require('./src/routes/asset.routes');
-app.use('/api/assets', assetRoutes);
-
       dashboard: {
+        admin: 'GET /api/admin/dashboard',
         assets: 'GET /api/dashboard/assets',
         licenses: 'GET /api/dashboard/licenses',
         monitoring: 'GET /api/dashboard/monitoring',
         reports: 'GET /api/dashboard/reports'
       }
-      dashboard: 'GET /api/admin/dashboard'
     }
   });
 });
 
-// Health check
 app.get('/api/health', async (req, res) => {
   try {
     await pool.execute('SELECT 1');
@@ -159,7 +140,6 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
-// Protected admin route
 app.get('/api/admin/dashboard', async (req, res) => {
   const { authenticateToken } = require('./src/middleware/auth');
   authenticateToken(req, res, () => {
@@ -170,7 +150,6 @@ app.get('/api/admin/dashboard', async (req, res) => {
   });
 });
 
-// Start server
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`🚀 Server running on port ${PORT} (${process.env.NODE_ENV || 'development'})`);
