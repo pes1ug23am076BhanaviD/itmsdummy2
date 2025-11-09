@@ -1,30 +1,35 @@
 import React from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { EmployeeProvider, useEmployee } from './contexts/EmployeeContext';
 import { EmployeeAuthProvider } from './contexts/EmployeeAuthContext';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import RoleManagement from './components/RoleManagement';
-import ProtectedRoute from './components/ProtectedRoute';
 import EmployeeLogin from './components/EmployeeLogin';
+import EmployeeRegister from './components/EmployeeRegister';
+import EmployeeDashboard from './components/EmployeeDashboard';
+import ProtectedRoute from './components/ProtectedRoute';
 import EmployeeAssets from './components/EmployeeAssets';
 import EmployeeProtectedRoute from './components/EmployeeProtectedRoute';
 import './App.css';
 
 function AppRoutes() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated: adminAuth, loading: adminLoading } = useAuth();
+  const { isAuthenticated: employeeAuth, loading: employeeLoading } = useEmployee();
 
-  // Show loading while checking authentication
-  if (loading) {
+  if (adminLoading || employeeLoading) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        minHeight: '100vh',
-        color: 'white',
-        fontSize: '18px'
-      }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: '100vh',
+          color: 'white',
+          fontSize: '18px'
+        }}
+      >
         Loading...
       </div>
     );
@@ -32,21 +37,10 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route 
-        path="/login" 
-        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />} 
-      />
+      {/* Admin Routes */}
       <Route
-        path="/employee/login"
-        element={<EmployeeLogin />}
-      />
-      <Route
-        path="/employee/assets"
-        element={
-          <EmployeeProtectedRoute>
-            <EmployeeAssets />
-          </EmployeeProtectedRoute>
-        }
+        path="/login"
+        element={adminAuth ? <Navigate to="/dashboard" replace /> : <Login />}
       />
       <Route
         path="/dashboard"
@@ -64,9 +58,37 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route 
-        path="/" 
-        element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />} 
+
+      {/* Employee Routes */}
+      <Route
+        path="/employee/login"
+        element={employeeAuth ? <Navigate to="/employee/dashboard" replace /> : <EmployeeLogin />}
+      />
+      <Route
+        path="/employee/register"
+        element={<EmployeeRegister />}
+      />
+      <Route
+        path="/employee/dashboard"
+        element={
+          <ProtectedRoute employeeRoute>
+            <EmployeeDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/employee/assets"
+        element={
+          <EmployeeProtectedRoute>
+            <EmployeeAssets />
+          </EmployeeProtectedRoute>
+        }
+      />
+
+      {/* Root redirect */}
+      <Route
+        path="/"
+        element={<Navigate to={adminAuth ? '/dashboard' : '/login'} replace />}
       />
     </Routes>
   );
@@ -76,13 +98,14 @@ function App() {
   return (
     <Router>
       <AuthProvider>
-        <EmployeeAuthProvider>
-          <AppRoutes />
-        </EmployeeAuthProvider>
+        <EmployeeProvider>
+          <EmployeeAuthProvider>
+            <AppRoutes />
+          </EmployeeAuthProvider>
+        </EmployeeProvider>
       </AuthProvider>
     </Router>
   );
 }
 
 export default App;
-

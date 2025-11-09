@@ -28,7 +28,7 @@ async function setupRoles() {
           manage_infrastructure: true,
           view_reports: true,
           manage_settings: true,
-          modules: ['assets', 'licenses', 'users', 'roles', 'reports', 'settings']
+          modules: ['assets', 'licenses', 'users', 'roles', 'reports', 'settings'] // Admin has access to all modules
         }
       },
       {
@@ -40,7 +40,7 @@ async function setupRoles() {
           manage_infrastructure: true,
           view_reports: true,
           manage_settings: false,
-          modules: ['assets', 'licenses', 'reports']
+          modules: ['assets', 'licenses', 'reports'] // IT Staff can access these modules
         }
       },
       {
@@ -52,7 +52,7 @@ async function setupRoles() {
           manage_infrastructure: false,
           view_reports: false,
           manage_settings: false,
-          modules: []
+          modules: [] // Employee has no module access
         }
       }
     ];

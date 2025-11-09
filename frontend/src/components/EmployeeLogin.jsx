@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useEmployee } from '../contexts/EmployeeContext';
 import { useEmployeeAuth } from '../contexts/EmployeeAuthContext';
 import './Login.css';
 
@@ -8,8 +9,10 @@ export default function EmployeeLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const legacyEmployee = useEmployee();
+  const employeeAuth = useEmployeeAuth();
   const navigate = useNavigate();
-  const { login } = useEmployeeAuth();
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -17,10 +20,17 @@ export default function EmployeeLogin() {
     setLoading(true);
 
     try {
-      await login(username, password);
-      setTimeout(() => {
-        navigate('/employee/assets', { replace: true });
-      }, 150);
+      if (employeeAuth?.login) {
+        await employeeAuth.login(username, password);
+        setTimeout(() => {
+          navigate('/employee/assets', { replace: true });
+        }, 150);
+      } else if (legacyEmployee?.login) {
+        await legacyEmployee.login(username, password);
+        navigate('/employee/dashboard');
+      } else {
+        throw new Error('Employee authentication is not configured');
+      }
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');
       setLoading(false);
@@ -48,6 +58,7 @@ export default function EmployeeLogin() {
               placeholder="Enter your username"
               autoComplete="username"
               required
+              disabled={loading}
             />
           </div>
 
@@ -61,6 +72,7 @@ export default function EmployeeLogin() {
               placeholder="Enter your password"
               autoComplete="current-password"
               required
+              disabled={loading}
             />
           </div>
 
@@ -70,6 +82,7 @@ export default function EmployeeLogin() {
         </form>
 
         <div className="login-footer">
+          <p>Don&apos;t have an account? <a href="/employee/register">Register here</a></p>
           <p>
             Need admin access? <Link to="/login">Go to admin login</Link>
           </p>

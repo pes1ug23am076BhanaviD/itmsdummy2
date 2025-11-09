@@ -33,7 +33,7 @@ const QUICK_ACTIONS = {
 };
 
 export default function Dashboard() {
-  const { admin, logout } = useAuth();
+  const { admin, modules, logout } = useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState({});
   const [loading, setLoading] = useState(true);
@@ -65,6 +65,23 @@ export default function Dashboard() {
     () => quickActionKeys.map((key) => ({ key, ...QUICK_ACTIONS[key] })),
     [quickActionKeys]
   );
+
+  // Define all available modules with their routes and descriptions
+  const allModules = {
+    assets: { name: 'Assets', route: '/assets', description: 'Manage IT assets' },
+    licenses: { name: 'Licenses', route: '/licenses', description: 'Manage software licenses' },
+    users: { name: 'Users', route: '/users', description: 'Manage users' },
+    roles: { name: 'Roles', route: '/roles', description: 'Manage roles and permissions' },
+    reports: { name: 'Reports', route: '/reports', description: 'View reports and analytics' },
+    settings: { name: 'Settings', route: '/settings', description: 'System settings' }
+  };
+
+  const accessibleModules = useMemo(() => {
+    if (Array.isArray(modules) && modules.length > 0) {
+      return modules.map((module) => allModules[module]).filter(Boolean);
+    }
+    return Object.values(allModules);
+  }, [modules]);
 
   const handleLogout = async () => {
     await logout();
@@ -177,6 +194,34 @@ export default function Dashboard() {
               <span className="role-badge">{admin.role}</span>
             </div>
           </div>
+        </div>
+
+        <div className="action-cards">
+          <h2>Available Modules</h2>
+          {accessibleModules.length === 0 ? (
+            <p className="no-modules">No modules available. Please contact your administrator.</p>
+          ) : (
+            <div className="modules-grid">
+              {accessibleModules.map((module) => (
+                <div
+                  key={module.route}
+                  className="action-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(module.route)}
+                  onKeyUp={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      navigate(module.route);
+                    }
+                  }}
+                >
+                  <h3>{module.name}</h3>
+                  <p>{module.description}</p>
+                  <span className="action-link">Open Module →</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="welcome-card">

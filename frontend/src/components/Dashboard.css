@@ -157,6 +157,68 @@
   box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
 }
 
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.action-cards h2 {
+  color: #333;
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.no-modules {
+  text-align: center;
+  color: #999;
+  padding: 40px;
+  font-size: 16px;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.asset-details {
+  margin-top: 12px;
+}
+
+.asset-details p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.asset-details strong {
+  color: #333;
+  margin-right: 8px;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.status-badge.Assigned {
+  background: #e8f5e9;
+  color: #388e3c;
+}
+
+.status-badge.Maintenance {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.status-badge.Retired {
+  background: #fce4ec;
+  color: #c2185b;
+}
+
 .dashboard-sections {
   background: white;
   padding: 32px;
