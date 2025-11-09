@@ -301,3 +301,35 @@
   text-align: center;
   color: #666;
 }
+.report-download-section {
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.report-download-section .overview-title {
+  margin-bottom: 1rem;
+}
+
+.report-download-section .quick-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.report-download-section .action-button {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.report-download-section .action-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+}

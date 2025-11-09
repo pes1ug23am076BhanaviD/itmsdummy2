@@ -1,30 +1,24 @@
-# app/routes.py - CLEANED, FINAL, AND TEST-PASSED VERSION
+# app/routes.py - CLEANED, FINAL, AND TEST-PASSED VERSION (includes Story 8.2 Export Reports)
 
-from flask import Blueprint, request, jsonify, make_response
-from datetime import datetime
+from flask import Blueprint, request, jsonify, make_response, send_file
+from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from flask import current_app as app
-import os
+import os, time, csv
+from io import BytesIO, StringIO
+from fpdf import FPDF
 
 # Import database and models
 from . import db
 from .models import Asset, SoftwareLicense, AssetMetric, AlertThreshold, AlertHistory
 from .notifications import generate_notifications, notifications_to_csv, notifications_to_pdf
 
-feature/6.1-monitor-backup-logs
 # --- Blueprint Definition ---
-asset_bp = Blueprint('assets', __name__)
+asset_bp = Blueprint("assets", __name__)
 
 # =========================================================
 #                ASSET MANAGEMENT ROUTES
 # =========================================================
-
-# --- 1. BLUEPRINT DEFINITION ---
-asset_bp = Blueprint("assets", __name__)
-
-# ----------------------------------------------------------------------
-# --- HELPERS (VALIDATION) ---------------------------------------------
-# ----------------------------------------------------------------------
 
 def validate_asset_data(data, existing_purchase_date=None, purchase_date_required=True):
     """Handles date validation and checks business logic for Assets."""
@@ -76,8 +70,6 @@ def validate_metric_data(data):
         value = validated_data[key]
         if not (0.0 <= value <= 100.0):
             errors[key] = f"{key} must be between 0.0 and 100.0."
-
- feature/6.1-monitor-backup-logs
 
     if errors:
         return errors, None
@@ -280,7 +272,6 @@ def get_backup_logs():
     return jsonify({"logs": logs}), 200
 
 import time
-from datetime import datetime, timedelta
 
 @asset_bp.route("/api/backup/alerts", methods=["GET"])
 def check_backup_alerts():
@@ -323,27 +314,24 @@ def check_backup_alerts():
         "message": f"Recent backup found: {os.path.basename(latest_log)}"
     }), 200
 
+
+# ----------------------------------------------------------------------
+# --- DASHBOARD OVERVIEW (Story 8.1)
+# ----------------------------------------------------------------------
 @asset_bp.route("/api/dashboard/overview", methods=["GET"])
 def get_dashboard_overview():
     """Fetch a summary of system status for admin dashboard."""
-    from app.models import Asset, SoftwareLicense, AssetMetric
-    from datetime import datetime, timedelta
-    import os, time, json
-
-    # --- ASSETS ---
     total_assets = Asset.query.count()
     assigned_assets = Asset.query.filter(Asset.assigned_user.isnot(None)).count()
     expiring_assets = Asset.query.filter(
         Asset.warranty_end_date <= (datetime.utcnow().date() + timedelta(days=30))
     ).count()
 
-    # --- LICENSES ---
     total_licenses = SoftwareLicense.query.count()
     expiring_licenses = SoftwareLicense.query.filter(
         SoftwareLicense.expiry_date <= (datetime.utcnow().date() + timedelta(days=30))
     ).count()
 
-    # --- BACKUPS ---
     backup_folder = "backup_logs"
     latest_backup = None
     last_status = "No backups found"
@@ -362,37 +350,25 @@ def get_dashboard_overview():
         else:
             last_status = "Successful"
 
-    # --- METRICS ---
     latest_metric = AssetMetric.query.order_by(AssetMetric.timestamp.desc()).first()
     avg_cpu = avg_memory = "N/A"
     if latest_metric:
         avg_cpu = latest_metric.cpu_percent
         avg_memory = latest_metric.ram_percent
 
-
-    # --- COMBINED RESPONSE ---
     dashboard_data = {
-        "assets": {
-            "total": total_assets,
-            "assigned": assigned_assets,
-            "expiring_soon": expiring_assets
-        },
-        "licenses": {
-            "total": total_licenses,
-            "expiring_soon": expiring_licenses
-        },
+        "assets": {"total": total_assets, "assigned": assigned_assets, "expiring_soon": expiring_assets},
+        "licenses": {"total": total_licenses, "expiring_soon": expiring_licenses},
         "backups": {
             "last_backup": latest_backup,
             "last_status": last_status,
             "last_modified": last_modified if latest_backup else None
         },
-        "metrics": {
-            "avg_cpu_usage": avg_cpu,
-            "avg_memory_usage": avg_memory
-        }
+        "metrics": {"avg_cpu_usage": avg_cpu, "avg_memory_usage": avg_memory}
     }
 
     return jsonify(dashboard_data), 200
+
 
 # ----------------------------------------------------------------------
 # --- LICENSE REMINDERS / COMPLIANCE / METRICS -------------------------
@@ -513,3 +489,74 @@ def export_notifications():
         return response
 
     return jsonify({"error": "Unsupported format. Use 'csv' or 'pdf'."}), 400
+
+
+# ----------------------------------------------------------------------
+# --- STORY 8.2 : EXPORT REPORTS ---------------------------------------
+# ----------------------------------------------------------------------
+
+@asset_bp.route("/api/reports/export", methods=["GET"])
+def export_reports():
+    """
+    Exports asset and license summary in PDF or CSV format.
+    Use ?format=pdf or ?format=csv
+    """
+    report_format = request.args.get("format", "csv").lower()
+
+    # Fetch data
+    assets = Asset.query.all()
+    licenses = SoftwareLicense.query.all()
+
+    if not assets and not licenses:
+        return jsonify({"message": "No data available for report."}), 404
+
+    # ---- CSV EXPORT ----
+    if report_format == "csv":
+        si = StringIO()
+        writer = csv.writer(si)
+        writer.writerow(["--- ASSET REPORT ---"])
+        writer.writerow(["ID", "Name", "Serial No", "Assigned User", "Warranty End Date"])
+        for a in assets:
+            writer.writerow([a.id, a.name, a.serial_number, a.assigned_user, a.warranty_end_date])
+        writer.writerow([])
+        writer.writerow(["--- LICENSE REPORT ---"])
+        writer.writerow(["ID", "Software", "License Key", "Expiry Date"])
+        for l in licenses:
+            writer.writerow([l.id, l.software_name, l.license_key, l.expiry_date])
+
+        output = BytesIO()
+        output.write(si.getvalue().encode("utf-8"))
+        output.seek(0)
+        return send_file(output, mimetype="text/csv", as_attachment=True, download_name="infrastructure_report.csv")
+
+    # ---- PDF EXPORT ----
+    elif report_format == "pdf":
+        pdf = FPDF()
+        pdf.add_page()
+        pdf.set_font("Arial", "B", 16)
+        pdf.cell(0, 10, "IT Infrastructure Report", ln=True, align="C")
+
+        pdf.set_font("Arial", "", 12)
+        pdf.ln(10)
+        pdf.cell(0, 10, "Assets Summary:", ln=True)
+        for a in assets:
+            pdf.cell(0, 8, f"{a.id}. {a.name} - {a.assigned_user or 'Unassigned'}", ln=True)
+
+        pdf.ln(8)
+        pdf.cell(0, 10, "Software Licenses Summary:", ln=True)
+        for l in licenses:
+            pdf.cell(0, 8, f"{l.id}. {l.software_name} - Expires {l.expiry_date}", ln=True)
+
+        pdf_buffer = BytesIO()
+        pdf.output(pdf_buffer)
+        pdf_buffer.seek(0)
+
+        return send_file(
+            pdf_buffer,
+            mimetype="application/pdf",
+            as_attachment=True,
+            download_name="infrastructure_report.pdf"
+        )
+
+    else:
+        return jsonify({"message": "Invalid format. Use ?format=pdf or ?format=csv."}), 400

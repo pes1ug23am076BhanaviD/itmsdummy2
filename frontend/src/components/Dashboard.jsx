@@ -289,6 +289,25 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      {/* --- Export Reports Section --- */}
+      <div className="report-download-section">
+        <h2 className="overview-title">📄 Export Reports</h2>
+        <div className="quick-actions">
+          <button
+            onClick={() => window.open("http://127.0.0.1:5000/api/reports/export?format=csv")}
+            className="action-button"
+          >
+            Download CSV
+          </button>
+          <button
+            onClick={() => window.open("http://127.0.0.1:5000/api/reports/export?format=pdf")}
+            className="action-button"
+          >
+            Download PDF
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
