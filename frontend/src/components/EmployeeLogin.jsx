@@ -1,6 +1,13 @@
+<<<<<<< Updated upstream
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useEmployee } from '../contexts/EmployeeContext';
+=======
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useEmployee } from '../contexts/EmployeeContext';
+import { useEmployeeAuth } from '../contexts/EmployeeAuthContext';
+>>>>>>> Stashed changes
 import './Login.css';
 
 export default function EmployeeLogin() {
@@ -10,6 +17,11 @@ export default function EmployeeLogin() {
   const [error, setError] = useState('');
   const { login } = useEmployee();
   const navigate = useNavigate();
+<<<<<<< Updated upstream
+=======
+  const { login: legacyLogin } = useEmployee();
+  const { login } = useEmployeeAuth();
+>>>>>>> Stashed changes
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -17,10 +29,24 @@ export default function EmployeeLogin() {
     setLoading(true);
 
     try {
+<<<<<<< Updated upstream
       await login(username, password);
       setTimeout(() => {
         navigate('/employee/dashboard');
       }, 100);
+=======
+      if (login) {
+        await login(username, password);
+        setTimeout(() => {
+          navigate('/employee/assets', { replace: true });
+        }, 150);
+      } else if (legacyLogin) {
+        await legacyLogin(username, password);
+        navigate('/employee/dashboard');
+      } else {
+        throw new Error('Employee authentication is not configured');
+      }
+>>>>>>> Stashed changes
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
@@ -70,7 +96,13 @@ export default function EmployeeLogin() {
 
         <div className="login-footer">
           <p>Don't have an account? <a href="/employee/register">Register here</a></p>
+<<<<<<< Updated upstream
           <p><a href="/login">Admin Login</a></p>
+=======
+          <p>
+            Need admin access? <Link to="/login">Go to admin login</Link>
+          </p>
+>>>>>>> Stashed changes
         </div>
       </div>
     </div>
