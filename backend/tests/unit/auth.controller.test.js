@@ -1,6 +1,5 @@
 const { loginAdmin, getCurrentAdmin } = require('../../src/controllers/auth.controller');
 const { hashPassword } = require('../../src/utils/auth');
-const mysql = require('mysql2/promise');
 
 // Mock dependencies
 jest.mock('../../src/utils/auth', () => {
@@ -16,7 +15,6 @@ const { comparePassword, generateToken } = require('../../src/utils/auth');
 
 describe('Auth Controller', () => {
   let mockPool;
-  let mockConnection;
   let mockExecute;
 
   beforeEach(() => {
@@ -25,9 +23,6 @@ describe('Auth Controller', () => {
     
     // Setup mock connection pool
     mockExecute = jest.fn();
-    mockConnection = {
-      execute: mockExecute
-    };
     mockPool = {
       execute: mockExecute
     };
@@ -51,9 +46,14 @@ describe('Auth Controller', () => {
         Full_Name: 'Admin User',
         Role: 'Admin'
       };
+      const rolePermissions = {
+        manage_roles: true,
+        modules: ['Assets', 'Licenses']
+      };
 
       mockExecute
         .mockResolvedValueOnce([[mockAdmin]]) // SELECT query
+        .mockResolvedValueOnce([[{ Permissions: JSON.stringify(rolePermissions) }]]) // Role query
         .mockResolvedValueOnce([{}]); // UPDATE query
 
       comparePassword.mockResolvedValue(true);
@@ -68,6 +68,8 @@ describe('Auth Controller', () => {
       expect(result.admin.email).toBe('admin@example.com');
       expect(result.admin.fullName).toBe('Admin User');
       expect(result.admin.role).toBe('Admin');
+      expect(result.admin.modules).toEqual(['assets', 'licenses']);
+      expect(result.admin.permissions).toEqual({ ...rolePermissions, modules: ['assets', 'licenses'] });
       expect(comparePassword).toHaveBeenCalledWith('admin123', hashedPassword);
       expect(generateToken).toHaveBeenCalledWith(
         { adminId: 1, username: 'admin', role: 'Admin' },
@@ -132,9 +134,11 @@ describe('Auth Controller', () => {
         Full_Name: 'Admin User',
         Role: 'Admin'
       };
+      const rolePermissions = { modules: ['assets'] };
 
       mockExecute
         .mockResolvedValueOnce([[mockAdmin]])
+        .mockResolvedValueOnce([[{ Permissions: JSON.stringify(rolePermissions) }]])
         .mockResolvedValueOnce([{}]);
 
       comparePassword.mockResolvedValue(true);
@@ -142,8 +146,9 @@ describe('Auth Controller', () => {
 
       await loginAdmin(mockPool, 'admin', 'admin123');
 
-      expect(mockExecute).toHaveBeenCalledTimes(2);
-      expect(mockExecute).toHaveBeenCalledWith(
+      expect(mockExecute).toHaveBeenCalledTimes(3);
+      expect(mockExecute).toHaveBeenNthCalledWith(
+        3,
         expect.stringContaining('UPDATE Admin SET Last_Login'),
         [1]
       );
@@ -170,8 +175,14 @@ describe('Auth Controller', () => {
         Full_Name: 'Admin User',
         Role: 'Admin'
       };
+      const rolePermissions = {
+        view_reports: true,
+        modules: ['Reports']
+      };
 
-      mockExecute.mockResolvedValueOnce([[mockAdmin]]);
+      mockExecute
+        .mockResolvedValueOnce([[mockAdmin]])
+        .mockResolvedValueOnce([[{ Permissions: JSON.stringify(rolePermissions) }]]);
 
       const result = await getCurrentAdmin(mockPool, 1);
 
@@ -181,6 +192,8 @@ describe('Auth Controller', () => {
       expect(result.admin.email).toBe('admin@example.com');
       expect(result.admin.fullName).toBe('Admin User');
       expect(result.admin.role).toBe('Admin');
+      expect(result.admin.modules).toEqual(['reports']);
+      expect(result.admin.permissions).toEqual({ ...rolePermissions, modules: ['reports'] });
       expect(mockExecute).toHaveBeenCalledWith(
         expect.stringContaining('SELECT'),
         [1]
@@ -222,13 +235,17 @@ describe('Auth Controller', () => {
         Full_Name: 'Admin User',
         Role: 'Admin'
       };
+      const rolePermissions = { modules: ['assets'] };
 
-      mockExecute.mockResolvedValueOnce([[mockAdmin]]);
+      mockExecute
+        .mockResolvedValueOnce([[mockAdmin]])
+        .mockResolvedValueOnce([[{ Permissions: JSON.stringify(rolePermissions) }]]);
 
       const result = await getCurrentAdmin(mockPool, 1);
 
       expect(result.admin).not.toHaveProperty('Password_Hash');
       expect(result.admin).not.toHaveProperty('password');
+      expect(result.admin.modules).toEqual(['assets']);
     });
   });
 });

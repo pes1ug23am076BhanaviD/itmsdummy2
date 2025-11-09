@@ -1,6 +1,8 @@
+import React from "react";
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useEmployee } from '../contexts/EmployeeContext';
+import PropTypes from 'prop-types';
 
 export default function ProtectedRoute({ children, employeeRoute = false }) {
   const adminAuth = useAuth();
@@ -26,4 +28,8 @@ export default function ProtectedRoute({ children, employeeRoute = false }) {
 
   return children;
 }
+
+ProtectedRoute.propTypes = {
+  children: PropTypes.node.isRequired
+};
 

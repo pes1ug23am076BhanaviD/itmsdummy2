@@ -1,4 +1,5 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
+import PropTypes from 'prop-types';
 import { login as loginService, logout as logoutService, verifyToken, getStoredAdmin, isAuthenticated } from '../services/authService';
 import { getAdminModules } from '../services/moduleService';
 
@@ -30,6 +31,7 @@ export function AuthProvider({ children }) {
               setModules([]);
             }
           } catch (err) {
+          } catch {
             // Token invalid, clear storage
             setAdmin(null);
             setModules([]);
@@ -94,6 +96,10 @@ export function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+AuthProvider.propTypes = {
+  children: PropTypes.node.isRequired
+};
 
 export function useAuth() {
   const context = useContext(AuthContext);

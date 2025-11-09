@@ -29,6 +29,7 @@ async function setupRoles() {
           view_reports: true,
           manage_settings: true,
           modules: ['assets', 'licenses', 'users', 'roles', 'reports', 'settings'] // Admin has access to all modules
+          modules: ['assets', 'licenses', 'users', 'roles', 'reports', 'settings']
         }
       },
       {
@@ -41,6 +42,7 @@ async function setupRoles() {
           view_reports: true,
           manage_settings: false,
           modules: ['assets', 'licenses', 'reports'] // IT Staff can access these modules
+          modules: ['assets', 'licenses', 'reports']
         }
       },
       {
@@ -53,6 +55,7 @@ async function setupRoles() {
           view_reports: false,
           manage_settings: false,
           modules: [] // Employee has no module access
+          modules: []
         }
       }
     ];
@@ -98,4 +101,3 @@ async function setupRoles() {
 }
 
 setupRoles();
-
