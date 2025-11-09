@@ -1,4 +1,6 @@
 import os
+import io
+import csv
 from datetime import datetime, timedelta
 from typing import Dict, List
 
@@ -115,3 +117,31 @@ def generate_notifications(app, *, backup_dir: str = "backup_logs", license_days
         "hardware_alerts": hardware_notices,
         "backup_alerts": backup_notices
     }
+
+
+def notifications_to_csv(notifications: List[Dict]) -> str:
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['type', 'message'])
+    for notice in notifications:
+        writer.writerow([
+            notice.get('type', ''),
+            notice.get('message', '')
+        ])
+    return output.getvalue()
+
+
+def notifications_to_pdf(notifications: List[Dict]) -> bytes:
+    lines = ['Notifications Report', '']
+    for notice in notifications:
+        message = notice.get('message') or ''
+        lines.append(f"{notice.get('type', '').upper()}: {message}")
+
+    body = '\n'.join(lines)
+    pdf_content = (
+        "%PDF-1.4\n"
+        "% Centralized Notifications Report\n"
+        f"{body}\n"
+        "%%EOF"
+    )
+    return pdf_content.encode('utf-8')

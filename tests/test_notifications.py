@@ -89,6 +89,34 @@ class NotificationTestCase(unittest.TestCase):
         self.assertEqual(summary['count'], 0)
         self.assertEqual(summary['notifications'], [])
 
+    def test_export_notifications_csv(self):
+        with self.app_instance.app_context():
+            self._create_license(name='CSV Suite', days_until_expiry=2)
+        self._write_backup_log('error: backup failed')
+
+        response = self.client.get('/notifications/export?format=csv')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'text/csv')
+        self.assertIn('notifications.csv', response.headers['Content-Disposition'])
+        body = response.get_data(as_text=True)
+        self.assertIn('license_expiry', body)
+
+    def test_export_notifications_pdf(self):
+        with self.app_instance.app_context():
+            self._create_license(name='PDF Suite', days_until_expiry=3)
+        self._write_backup_log('error: backup failed')
+
+        response = self.client.get('/notifications/export?format=pdf')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers['Content-Type'], 'application/pdf')
+        self.assertIn('notifications.pdf', response.headers['Content-Disposition'])
+        body = response.get_data()
+        self.assertTrue(body.startswith(b'%PDF'))
+
+    def test_export_notifications_rejects_unknown_format(self):
+        response = self.client.get('/notifications/export?format=xml')
+        self.assertEqual(response.status_code, 400)
+
 
 if __name__ == '__main__':
     unittest.main()

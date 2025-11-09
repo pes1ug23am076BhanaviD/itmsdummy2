@@ -1,6 +1,6 @@
 # app/routes.py - CLEANED, FINAL, AND TEST-PASSED VERSION
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, make_response
 from datetime import datetime
 from sqlalchemy import func, select
 from flask import current_app as app
@@ -9,7 +9,7 @@ import os
 # Import database and models
 from . import db
 from .models import Asset, SoftwareLicense, AssetMetric, AlertThreshold, AlertHistory
-from .notifications import generate_notifications
+from .notifications import generate_notifications, notifications_to_csv, notifications_to_pdf
 
 feature/6.1-monitor-backup-logs
 # --- Blueprint Definition ---
@@ -418,3 +418,27 @@ def get_notifications():
         notification_summary["message"] = "No notifications at this time."
 
     return jsonify(notification_summary), status
+
+
+@asset_bp.route("/notifications/export", methods=["GET"])
+def export_notifications():
+    backup_dir = app.config.get("BACKUP_DIR", "backup_logs")
+    fmt = request.args.get("format", "csv").lower()
+    summary = generate_notifications(app, backup_dir=backup_dir)
+    notifications = summary["notifications"]
+
+    if fmt == "csv":
+        csv_content = notifications_to_csv(notifications)
+        response = make_response(csv_content)
+        response.headers['Content-Type'] = 'text/csv'
+        response.headers['Content-Disposition'] = 'attachment; filename="notifications.csv"'
+        return response
+
+    if fmt == "pdf":
+        pdf_bytes = notifications_to_pdf(notifications)
+        response = make_response(pdf_bytes)
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = 'attachment; filename="notifications.pdf"'
+        return response
+
+    return jsonify({"error": "Unsupported format. Use 'csv' or 'pdf'."}), 400
