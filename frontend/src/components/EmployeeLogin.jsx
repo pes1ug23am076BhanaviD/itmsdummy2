@@ -82,7 +82,7 @@ export default function EmployeeLogin() {
         </form>
 
         <div className="login-footer">
-          <p>Don't have an account? <a href="/employee/register">Register here</a></p>
+          <p>Don&apos;t have an account? <a href="/employee/register">Register here</a></p>
           <p>
             Need admin access? <Link to="/login">Go to admin login</Link>
           </p>
