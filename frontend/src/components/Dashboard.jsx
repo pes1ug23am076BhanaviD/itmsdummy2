@@ -33,13 +33,6 @@ const QUICK_ACTIONS = {
   }
 };
 
-const QUICK_ACTIONS = {
-  roles: {
-    label: 'Manage Roles',
-    navigateTo: '/roles'
-  }
-};
-
 export default function Dashboard() {
   const { admin, modules, logout } = useAuth();
   const navigate = useNavigate();
