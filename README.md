@@ -147,9 +147,26 @@ This repository contains the source code and documentation for the IT infrastruc
 - `POST /api/roles` - Create a new role (requires authentication)
 - `GET /api/roles` - Get all roles (requires authentication)
 - `GET /api/roles/:roleId` - Get a single role by ID (requires authentication)
-- `POST /api/roles/assign` - Assign a role to a user (requires authentication)
+- `GET /api/roles/user/employee/:employeeId` - Find user by employee ID (requires authentication)
+- `POST /api/roles/assign` - Assign a role to a user (requires authentication, accepts userId or employeeId)
 - `GET /api/roles/user/:userId` - Get all roles assigned to a user (requires authentication)
 - `DELETE /api/roles/assign/:userId/:roleId` - Remove a role assignment (requires authentication)
+
+**Modules:**
+- `GET /api/modules/admin` - Get accessible modules for current admin (requires authentication)
+- `GET /api/modules/user/:userId` - Get accessible modules for a user (requires authentication)
+
+**Employee:**
+- `POST /api/employee/register` - Register a new employee
+- `POST /api/employee/login` - Employee login
+- `GET /api/employee/verify` - Verify employee token (requires authentication)
+- `POST /api/employee/logout` - Employee logout (requires authentication)
+
+**Assets:**
+- `GET /api/assets/my-assets` - Get assets assigned to current employee (requires authentication)
+- `GET /api/assets` - Get all assets (admin/IT staff only, requires authentication)
+- `POST /api/assets` - Create a new asset (admin/IT staff only, requires authentication)
+- `POST /api/assets/assign` - Assign asset to employee (admin/IT staff only, requires authentication)
 
 **Other:**
 - `GET /api/health` - Health check
@@ -232,6 +249,58 @@ PESU_RR_AIML_B_P03_IT_infrastructure_management_software_Energisers/
 - [x] Permission management UI
 - [x] Role service for API integration
 
+### ✅ Story 1.3: Restrict IT Staff to limited modules
+**As an IT Staff, I want to view only modules assigned to me so that my interface is simplified.**
+
+**Backend:**
+- [x] Module controller to get accessible modules for users and admins
+- [x] Module access middleware to check module permissions
+- [x] Module routes (`/api/modules/*`)
+- [x] Updated role setup to include module permissions
+- [x] IT Staff role configured with limited modules (assets, licenses, reports)
+- [x] Unit tests for module controller
+- [x] Unit tests for module access middleware
+
+**Frontend:**
+- [x] Module service for API calls
+- [x] Updated AuthContext to fetch and store user modules
+- [x] Updated Dashboard to show only accessible modules
+- [x] Module filtering based on user role permissions
+- [x] UI to display available modules with descriptions
+
+**Test Coverage:**
+- ✅ Unit tests for module controller (getUserModules, getAdminModules)
+- ✅ Unit tests for module access middleware
+- ✅ Error handling tests (invalid IDs, missing permissions)
+
+### ✅ Story 1.4: Restrict Employees to assigned assets only
+**As an Employee, I want to see only my assigned assets so that I know what equipment is under my care.**
+
+**Backend:**
+- [x] Database schema for Asset and Asset_Assignment tables
+- [x] Employee registration and login endpoints
+- [x] Employee authentication with JWT tokens
+- [x] Asset controller to get employee assigned assets
+- [x] Asset assignment functionality
+- [x] Asset routes (`/api/assets/*`)
+- [x] Employee routes (`/api/employee/*`)
+- [x] Unit tests for employee controller (register, login, getCurrentEmployee)
+- [x] Unit tests for asset controller (getEmployeeAssets, getAllAssets, createAsset, assignAssetToEmployee)
+
+**Frontend:**
+- [x] Employee registration page
+- [x] Employee login page
+- [x] Employee dashboard showing only assigned assets
+- [x] Employee context for authentication and asset management
+- [x] Employee service for API calls
+- [x] Asset service for API calls
+- [x] Protected routes for employee access
+
+**Test Coverage:**
+- ✅ Unit tests for employee controller (register, login, getCurrentEmployee)
+- ✅ Unit tests for asset controller (getEmployeeAssets, getAllAssets, createAsset, assignAssetToEmployee)
+- ✅ Error handling tests (invalid credentials, missing data, not found)
+
 ## 🛠️ Development Guidelines
 
 ### Branching Strategy
@@ -313,6 +382,30 @@ Story 1.1 includes comprehensive unit tests for:
 **Frontend:**
 - ✅ Authentication service functions
 - ✅ Component rendering tests
+
+### ✅ Story 1.2: Create & assign roles (Admin, IT Staff, Employee)
+**As an Admin, I want to create and assign roles (Admin, IT Staff, Employee) so that users have appropriate permissions.**
+
+**Backend:**
+- [x] Database schema for Role, User, and User_Role tables
+- [x] Role controller with functions: createRole, getAllRoles, getRoleById, assignRoleToUser, getUserRoles, removeRoleFromUser
+- [x] Role routes (`/api/roles/*`)
+- [x] Unit tests for role controller functions
+- [x] Integration tests for role API endpoints
+- [x] Default roles setup script (Admin, IT Staff, Employee)
+
+**Frontend:**
+- [x] Role management UI component
+- [x] Create role form with permissions
+- [x] List existing roles
+- [x] Assign role to user functionality
+- [x] Role service for API calls
+- [x] Navigation from Dashboard to Role Management
+
+**Test Coverage:**
+- ✅ Unit tests for all role controller functions (create, get, assign, remove)
+- ✅ Integration tests for role API endpoints
+- ✅ Error handling tests (missing data, invalid IDs, duplicates)
 
 ## 📄 License
 
