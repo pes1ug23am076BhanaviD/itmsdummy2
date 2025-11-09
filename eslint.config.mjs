@@ -4,50 +4,84 @@ import pluginReact from "eslint-plugin-react";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig([
-  // Default: browser globals for frontend
+  // === IGNORE NON-JS PATHS (replaces .eslintignore) ===
+  {
+    ignores: [
+      "venv/",
+      "app/",
+      "backend/",
+      "database/",
+      "instance/",
+      "tests/",
+      "__pycache__/",
+      "**/*.py",
+      "node_modules/",
+      "frontend/node_modules/",
+      "dist/",
+      "build/",
+      "coverage/",
+      ".tmp/",
+      ".cache/",
+      ".git/",
+      ".DS_Store",
+      "*.log",
+      "*.lock",
+      "*.tmp",
+      "*.bak",
+    ],
+  },
+
+  // === FRONTEND (React) ===
   {
     files: ["frontend/src/**/*.{js,jsx}"],
-    plugins: { js },
-    extends: ["js/recommended"],
+    plugins: { react: pluginReact },
+    extends: [js.configs.recommended, pluginReact.configs.flat.recommended],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
-      parserOptions: { ecmaVersion: "latest", sourceType: "module" }
+      parserOptions: { ecmaVersion: "latest", sourceType: "module" },
     },
-    settings: { react: { version: "detect" } }
+    settings: {
+      react: {
+        version: "detect", // ✅ Fixes the React version warning
+      },
+    },
+    rules: {
+      "react/react-in-jsx-scope": "off", // React 17+ doesn’t require `import React`
+      "react/prop-types": "off",         // Optional: disable PropTypes requirement
+    },
   },
-  // Node.js globals for backend
+
+  // === BACKEND (Node.js) ===
   {
     files: ["backend/**/*.{js,cjs}"],
-    plugins: { js },
-    extends: ["js/recommended"],
+    extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,
-      parserOptions: { ecmaVersion: "latest", sourceType: "script" }
-    }
+      parserOptions: { ecmaVersion: "latest", sourceType: "script" },
+    },
   },
-  // Node.js globals for root scripts
+
+  // === ROOT JS FILES ===
   {
     files: ["*.js", "database/*.js"],
-    plugins: { js },
-    extends: ["js/recommended"],
+    extends: [js.configs.recommended],
     languageOptions: {
       globals: globals.node,
-      parserOptions: { ecmaVersion: "latest", sourceType: "script" }
-    }
+      parserOptions: { ecmaVersion: "latest", sourceType: "script" },
+    },
   },
-  // Jest globals for backend and frontend test files
+
+  // === TEST FILES (Jest / Frontend / Backend) ===
   {
     files: [
       "backend/tests/**/*.js",
       "frontend/src/**/__tests__/**/*.js",
       "frontend/src/setupTests.js",
-      "tests/**/*.js"
+      "tests/**/*.js",
     ],
     languageOptions: {
       globals: { ...globals.jest, ...globals.node, ...globals.browser },
-      parserOptions: { ecmaVersion: "latest", sourceType: "module" }
-    }
+      parserOptions: { ecmaVersion: "latest", sourceType: "module" },
+    },
   },
-  // React config for frontend tests
-  pluginReact.configs.flat.recommended,
 ]);
