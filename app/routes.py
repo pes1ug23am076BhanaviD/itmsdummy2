@@ -312,6 +312,77 @@ def check_backup_alerts():
         "message": f"Recent backup found: {os.path.basename(latest_log)}"
     }), 200
 
+@asset_bp.route("/api/dashboard/overview", methods=["GET"])
+def get_dashboard_overview():
+    """Fetch a summary of system status for admin dashboard."""
+    from app.models import Asset, SoftwareLicense, AssetMetric
+    from datetime import datetime, timedelta
+    import os, time, json
+
+    # --- ASSETS ---
+    total_assets = Asset.query.count()
+    assigned_assets = Asset.query.filter(Asset.assigned_user.isnot(None)).count()
+    expiring_assets = Asset.query.filter(
+        Asset.warranty_end_date <= (datetime.utcnow().date() + timedelta(days=30))
+    ).count()
+
+    # --- LICENSES ---
+    total_licenses = SoftwareLicense.query.count()
+    expiring_licenses = SoftwareLicense.query.filter(
+        SoftwareLicense.expiry_date <= (datetime.utcnow().date() + timedelta(days=30))
+    ).count()
+
+    # --- BACKUPS ---
+    backup_folder = "backup_logs"
+    latest_backup = None
+    last_status = "No backups found"
+
+    if os.path.exists(backup_folder) and os.listdir(backup_folder):
+        latest_log = max(
+            [os.path.join(backup_folder, f) for f in os.listdir(backup_folder)],
+            key=os.path.getmtime
+        )
+        last_modified = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(os.path.getmtime(latest_log)))
+        latest_backup = os.path.basename(latest_log)
+        with open(latest_log, "r", encoding="utf-8") as f:
+            content = f.read().lower()
+        if "fail" in content or "error" in content:
+            last_status = "Failed"
+        else:
+            last_status = "Successful"
+
+    # --- METRICS ---
+    latest_metric = AssetMetric.query.order_by(AssetMetric.timestamp.desc()).first()
+    avg_cpu = avg_memory = "N/A"
+    if latest_metric:
+        avg_cpu = latest_metric.cpu_percent
+        avg_memory = latest_metric.ram_percent
+
+
+    # --- COMBINED RESPONSE ---
+    dashboard_data = {
+        "assets": {
+            "total": total_assets,
+            "assigned": assigned_assets,
+            "expiring_soon": expiring_assets
+        },
+        "licenses": {
+            "total": total_licenses,
+            "expiring_soon": expiring_licenses
+        },
+        "backups": {
+            "last_backup": latest_backup,
+            "last_status": last_status,
+            "last_modified": last_modified if latest_backup else None
+        },
+        "metrics": {
+            "avg_cpu_usage": avg_cpu,
+            "avg_memory_usage": avg_memory
+        }
+    }
+
+    return jsonify(dashboard_data), 200
+
 # ----------------------------------------------------------------------
 # --- LICENSE REMINDERS / COMPLIANCE / METRICS -------------------------
 # ----------------------------------------------------------------------
