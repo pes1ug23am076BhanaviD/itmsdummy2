@@ -9,8 +9,9 @@ export default function EmployeeLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
   const legacyEmployee = useEmployee();
-  const managedEmployeeAuth = useEmployeeAuth();
+  const employeeAuth = useEmployeeAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (event) => {
@@ -19,8 +20,8 @@ export default function EmployeeLogin() {
     setLoading(true);
 
     try {
-      if (managedEmployeeAuth?.login) {
-        await managedEmployeeAuth.login(username, password);
+      if (employeeAuth?.login) {
+        await employeeAuth.login(username, password);
         setTimeout(() => {
           navigate('/employee/assets', { replace: true });
         }, 150);
@@ -81,7 +82,7 @@ export default function EmployeeLogin() {
         </form>
 
         <div className="login-footer">
-          <p>Don&apos;t have an account? <a href="/employee/register">Register here</a></p>
+          <p>Don't have an account? <a href="/employee/register">Register here</a></p>
           <p>
             Need admin access? <Link to="/login">Go to admin login</Link>
           </p>
@@ -90,4 +91,3 @@ export default function EmployeeLogin() {
     </div>
   );
 }
-

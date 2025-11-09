@@ -51,13 +51,35 @@ CREATE TABLE IF NOT EXISTS User (
 );
 
 -- Role assignment table
-CREATE TABLE IF NOT EXISTS UserRole (
-  UserRole_ID INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS User_Role (
+  User_Role_ID INT AUTO_INCREMENT PRIMARY KEY,
   User_ID INT NOT NULL,
   Role_ID INT NOT NULL,
+  Assigned_By INT NULL,
   Assigned_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  Is_Active BOOLEAN DEFAULT 1,
   FOREIGN KEY (User_ID) REFERENCES User(User_ID) ON DELETE CASCADE,
-  FOREIGN KEY (Role_ID) REFERENCES Role(Role_ID) ON DELETE CASCADE
+  FOREIGN KEY (Role_ID) REFERENCES Role(Role_ID) ON DELETE CASCADE,
+  FOREIGN KEY (Assigned_By) REFERENCES Admin(Admin_ID) ON DELETE SET NULL,
+  UNIQUE KEY unique_user_role (User_ID, Role_ID)
+);
+
+-- Asset table with employee assignment support
+CREATE TABLE IF NOT EXISTS Asset (
+  Asset_ID INT AUTO_INCREMENT PRIMARY KEY,
+  Name VARCHAR(150) NOT NULL,
+  Serial_Number VARCHAR(120) UNIQUE,
+  Category VARCHAR(120),
+  Status VARCHAR(50) DEFAULT 'active',
+  Purchase_Date DATE,
+  Warranty_End_Date DATE,
+  Assigned_User_ID INT NULL,
+  Assigned_User_Name VARCHAR(150),
+  Assigned_User_Login VARCHAR(150),
+  Location VARCHAR(150),
+  Created_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  Updated_At TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (Assigned_User_ID) REFERENCES User(User_ID) ON DELETE SET NULL
 );
 
 -- Asset Table - Stores IT assets (hardware, software, etc.)
