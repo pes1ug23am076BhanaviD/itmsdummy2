@@ -4,7 +4,7 @@ import globals from "globals";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig([
-  // ✅ Frontend (React app)
+  // ✅ React app linting
   {
     files: ["src/**/*.{js,jsx}"],
     languageOptions: {
@@ -32,7 +32,11 @@ export default defineConfig([
 
   // ✅ Jest tests
   {
-    files: ["src/**/__tests__/**/*.{js,jsx}", "src/setupTests.js"],
+    files: [
+      "src/**/__tests__/**/*.{js,jsx}",
+      "src/setupTests.js",
+      "src/**/*.test.{js,jsx}",
+    ],
     languageOptions: {
       globals: {
         ...globals.jest,
@@ -46,6 +50,7 @@ export default defineConfig([
     },
     rules: {
       "no-undef": "off",
+      "no-redeclare": "off", // ✅ fixes the “already defined” error
     },
   },
 ]);
