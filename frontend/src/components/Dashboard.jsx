@@ -1,37 +1,35 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
-import axios from "axios";
-import "./Dashboard.css";
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import axios from 'axios';
+import './Dashboard.css';
 
-const DEFAULT_MODULES = ["assets", "licenses", "monitoring", "reports", "roles"];
+const DEFAULT_MODULES = ['assets', 'licenses', 'monitoring', 'reports', 'roles'];
 
 const MODULE_CONFIG = {
-  assets: { label: "Assets", endpoint: "/api/dashboard/assets" },
-  licenses: { label: "Licenses", endpoint: "/api/dashboard/licenses" },
-  monitoring: { label: "Monitoring", endpoint: "/api/dashboard/monitoring" },
-  reports: { label: "Reports", endpoint: "/api/dashboard/reports" },
+  assets: { label: 'Assets', endpoint: '/api/dashboard/assets' },
+  licenses: { label: 'Licenses', endpoint: '/api/dashboard/licenses' },
+  monitoring: { label: 'Monitoring', endpoint: '/api/dashboard/monitoring' },
+  reports: { label: 'Reports', endpoint: '/api/dashboard/reports' },
 };
 
 const QUICK_ACTIONS = {
-  roles: { label: "Manage Roles", navigateTo: "/roles" },
+  roles: { label: 'Manage Roles', navigateTo: '/roles' },
 };
 
 export default function Dashboard() {
   const { admin, modules, logout } = useAuth();
   const navigate = useNavigate();
-
   const [dashboardData, setDashboardData] = useState({});
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
-  // 🔹 Compute accessible modules
   const assignedModules = useMemo(() => {
-    const userModules = Array.isArray(admin?.modules) ? admin.modules : null;
-    if (userModules && userModules.length > 0) {
-      const normalized = userModules
-        .filter((m) => typeof m === "string")
+    const modulesArr = Array.isArray(admin?.modules) ? admin.modules : null;
+    if (modulesArr && modulesArr.length > 0) {
+      const normalized = modulesArr
+        .filter((m) => typeof m === 'string')
         .map((m) => m.trim().toLowerCase());
       const unique = [...new Set(normalized)];
       return unique.length > 0 ? unique : DEFAULT_MODULES;
@@ -44,21 +42,23 @@ export default function Dashboard() {
     [assignedModules]
   );
 
-  const quickActions = useMemo(
-    () =>
-      assignedModules
-        .filter((m) => QUICK_ACTIONS[m])
-        .map((key) => ({ key, ...QUICK_ACTIONS[key] })),
+  const quickActionKeys = useMemo(
+    () => assignedModules.filter((m) => QUICK_ACTIONS[m]),
     [assignedModules]
   );
 
+  const quickActions = useMemo(
+    () => quickActionKeys.map((key) => ({ key, ...QUICK_ACTIONS[key] })),
+    [quickActionKeys]
+  );
+
   const allModules = {
-    assets: { name: "Assets", route: "/assets", description: "Manage IT assets" },
-    licenses: { name: "Licenses", route: "/licenses", description: "Manage software licenses" },
-    users: { name: "Users", route: "/users", description: "Manage users" },
-    roles: { name: "Roles", route: "/roles", description: "Manage roles and permissions" },
-    reports: { name: "Reports", route: "/reports", description: "View reports and analytics" },
-    settings: { name: "Settings", route: "/settings", description: "System settings" },
+    assets: { name: 'Assets', route: '/assets', description: 'Manage IT assets' },
+    licenses: { name: 'Licenses', route: '/licenses', description: 'Manage software licenses' },
+    users: { name: 'Users', route: '/users', description: 'Manage users' },
+    roles: { name: 'Roles', route: '/roles', description: 'Manage roles and permissions' },
+    reports: { name: 'Reports', route: '/reports', description: 'View reports and analytics' },
+    settings: { name: 'Settings', route: '/settings', description: 'System settings' },
   };
 
   const accessibleModules = useMemo(() => {
@@ -68,22 +68,19 @@ export default function Dashboard() {
     return Object.values(allModules);
   }, [modules]);
 
-  // 🔹 Logout handler
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    navigate('/login');
   };
 
-  // 🔹 Fetch Dashboard Overview (system metrics)
+  // Fetch Dashboard Overview
   useEffect(() => {
-    fetch("http://127.0.0.1:5000/api/dashboard/overview")
+    fetch('http://127.0.0.1:5000/api/dashboard/overview')
       .then((res) => {
-        if (!res.ok) throw new Error("Failed to load dashboard overview");
+        if (!res.ok) throw new Error('Failed to load dashboard overview');
         return res.json();
       })
-      .then((data) => {
-        setOverview(data);
-      })
+      .then((data) => setOverview(data))
       .catch((err) => {
         console.error(err);
         setError(err.message);
@@ -91,17 +88,15 @@ export default function Dashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  // 🔹 Fetch per-module data
+  // Fetch per-module data
   useEffect(() => {
     if (!admin || dataModuleKeys.length === 0) return;
-
     let isActive = true;
     const start = performance.now();
 
     const fetchDashboardData = async () => {
       setLoading(true);
-      setError("");
-
+      setError('');
       const results = await Promise.allSettled(
         dataModuleKeys.map(async (key) => {
           const res = await axios.get(MODULE_CONFIG[key].endpoint);
@@ -110,13 +105,12 @@ export default function Dashboard() {
       );
 
       if (!isActive) return;
-
       const nextData = {};
       const failed = [];
 
       results.forEach((r, i) => {
         const key = dataModuleKeys[i];
-        if (r.status === "fulfilled") {
+        if (r.status === 'fulfilled') {
           const [, data] = r.value;
           nextData[key] = Array.isArray(data) ? data : [];
         } else {
@@ -126,9 +120,9 @@ export default function Dashboard() {
       });
 
       setDashboardData(nextData);
-      if (failed.length > 0) setError(`Failed to load: ${failed.join(", ")}`);
-
+      if (failed.length > 0) setError(`Failed to load: ${failed.join(', ')}`);
       setLoading(false);
+
       const duration = performance.now() - start;
       console.log(`Dashboard loaded in ${duration.toFixed(2)}ms`);
     };
@@ -143,7 +137,6 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-container">
-      {/* Header */}
       <div className="dashboard-header">
         <div>
           <h1>Welcome, {admin.fullName || admin.username}!</h1>
@@ -199,7 +192,7 @@ export default function Dashboard() {
                   tabIndex={0}
                   onClick={() => navigate(module.route)}
                   onKeyUp={(e) => {
-                    if (e.key === "Enter" || e.key === " ") navigate(module.route);
+                    if (e.key === 'Enter' || e.key === ' ') navigate(module.route);
                   }}
                 >
                   <h3>{module.name}</h3>
@@ -268,17 +261,17 @@ export default function Dashboard() {
 
             <div
               className={`overview-card ${
-                overview.backups.last_status === "Failed"
-                  ? "red"
-                  : overview.backups.last_status === "No backups found"
-                  ? "gray"
-                  : "purple"
+                overview.backups.last_status === 'Failed'
+                  ? 'red'
+                  : overview.backups.last_status === 'No backups found'
+                  ? 'gray'
+                  : 'purple'
               }`}
             >
               <h3>Backups</h3>
-              <p>Last: {overview.backups.last_backup || "None"}</p>
+              <p>Last: {overview.backups.last_backup || 'None'}</p>
               <p>Status: {overview.backups.last_status}</p>
-              <p>Time: {overview.backups.last_modified || "—"}</p>
+              <p>Time: {overview.backups.last_modified || '—'}</p>
             </div>
 
             <div className="overview-card orange">
@@ -295,13 +288,13 @@ export default function Dashboard() {
         <h2 className="overview-title">📄 Export Reports</h2>
         <div className="quick-actions">
           <button
-            onClick={() => window.open("http://127.0.0.1:5000/api/reports/export?format=csv")}
+            onClick={() => window.open('http://127.0.0.1:5000/api/reports/export?format=csv')}
             className="action-button"
           >
             Download CSV
           </button>
           <button
-            onClick={() => window.open("http://127.0.0.1:5000/api/reports/export?format=pdf")}
+            onClick={() => window.open('http://127.0.0.1:5000/api/reports/export?format=pdf')}
             className="action-button"
           >
             Download PDF
