@@ -1,15 +1,27 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+ feature/8.1-dashboard
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import "./Dashboard.css";
 import { useEffect, useState } from "react";
+<<<<<<< HEAD
 =======
+=======
+
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import axios from 'axios';
 import './Dashboard.css';
+<<<<<<< HEAD
 >>>>>>> main
+=======
+ main
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
 
 const DEFAULT_MODULES = ['assets', 'licenses', 'monitoring', 'reports', 'roles'];
 
@@ -45,6 +57,11 @@ export default function Dashboard() {
   const [dashboardData, setDashboardData] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+feature/8.1-dashboard
+  const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const assignedModules = useMemo(() => {
     const modules = Array.isArray(admin?.modules) ? admin.modules : null;
@@ -89,10 +106,7 @@ export default function Dashboard() {
     }
     return Object.values(allModules);
   }, [modules]);
-
-  const [overview, setOverview] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+ main
 
   const handleLogout = async () => {
     await logout();
@@ -100,6 +114,29 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
+<<<<<<< HEAD
+=======
+feature/8.1-dashboard
+    fetch("http://127.0.0.1:5000/api/dashboard/overview")
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load dashboard overview");
+        return res.json();
+      })
+      .then((data) => {
+        setOverview(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error(err);
+        setError(err.message);
+        setLoading(false);
+      });
+  }, []);
+
+  if (!admin) {
+    return <div>Loading...</div>;
+
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
     if (!admin) {
       return;
     }
@@ -164,6 +201,10 @@ export default function Dashboard() {
 
   if (!admin || loading) {
     return <div>Loading dashboard...</div>;
+<<<<<<< HEAD
+=======
+ main
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
   }
 
   return (
@@ -179,12 +220,22 @@ export default function Dashboard() {
         </button>
       </div>
 
+<<<<<<< HEAD
+=======
+ feature/8.1-dashboard
+      {/* Admin Info */}
+
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
       {error && (
         <div className="dashboard-alert" role="alert">
           {error}
         </div>
       )}
 
+<<<<<<< HEAD
+=======
+ main
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
       <div className="dashboard-content">
         <div className="info-card">
           <h2>Admin Information</h2>
@@ -208,6 +259,18 @@ export default function Dashboard() {
           </div>
         </div>
 
+<<<<<<< HEAD
+=======
+ feature/8.1-dashboard
+        {/* Quick Actions */}
+        <div className="welcome-card">
+          <h2>Quick Actions</h2>
+          <div className="quick-actions">
+            <button onClick={() => navigate("/roles")} className="action-button">
+              Manage Roles
+            </button>
+
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
         <div className="action-cards">
           <h2>Available Modules</h2>
           {accessibleModules.length === 0 ? (
@@ -252,6 +315,10 @@ export default function Dashboard() {
                 </button>
               ))
             )}
+<<<<<<< HEAD
+=======
+ main
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
           </div>
         </div>
 
@@ -327,4 +394,8 @@ export default function Dashboard() {
       </div>
     </div>
   );
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 730349e54cd20937831eee2d81609ed9bb76f8da
