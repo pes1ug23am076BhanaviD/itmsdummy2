@@ -4,6 +4,7 @@ import globals from "globals";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig([
+  // ✅ Frontend (React app)
   {
     files: ["src/**/*.{js,jsx}"],
     languageOptions: {
@@ -27,5 +28,24 @@ export default defineConfig([
       "no-unused-vars": "warn",
     },
     extends: [js.configs.recommended, pluginReact.configs.flat.recommended],
+  },
+
+  // ✅ Jest tests
+  {
+    files: ["src/**/__tests__/**/*.{js,jsx}", "src/setupTests.js"],
+    languageOptions: {
+      globals: {
+        ...globals.jest,
+        ...globals.node,
+        ...globals.browser,
+      },
+      parserOptions: {
+        ecmaVersion: "latest",
+        sourceType: "module",
+      },
+    },
+    rules: {
+      "no-undef": "off",
+    },
   },
 ]);
