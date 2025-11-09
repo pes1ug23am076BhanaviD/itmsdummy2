@@ -15,22 +15,44 @@ const MODULE_CONFIG = {
 
 const QUICK_ACTIONS = {
   roles: { label: 'Manage Roles', navigateTo: '/roles' },
+  assets: {
+    label: 'Assets',
+    endpoint: '/api/dashboard/assets'
+  },
+  licenses: {
+    label: 'Licenses',
+    endpoint: '/api/dashboard/licenses'
+  },
+  monitoring: {
+    label: 'Monitoring',
+    endpoint: '/api/dashboard/monitoring'
+  },
+  reports: {
+    label: 'Reports',
+    endpoint: '/api/dashboard/reports'
+  }
+};
+
+const QUICK_ACTIONS = {
+  roles: {
+    label: 'Manage Roles',
+    navigateTo: '/roles'
+  }
 };
 
 export default function Dashboard() {
   const { admin, modules, logout } = useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState({});
-  const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const assignedModules = useMemo(() => {
-    const modulesArr = Array.isArray(admin?.modules) ? admin.modules : null;
-    if (modulesArr && modulesArr.length > 0) {
-      const normalized = modulesArr
-        .filter((m) => typeof m === 'string')
-        .map((m) => m.trim().toLowerCase());
+    const modules = Array.isArray(admin?.modules) ? admin.modules : null;
+    if (modules && modules.length > 0) {
+      const normalized = modules
+        .filter((module) => typeof module === 'string')
+        .map((module) => module.trim().toLowerCase());
       const unique = [...new Set(normalized)];
       return unique.length > 0 ? unique : DEFAULT_MODULES;
     }
@@ -38,12 +60,12 @@ export default function Dashboard() {
   }, [admin?.modules]);
 
   const dataModuleKeys = useMemo(
-    () => assignedModules.filter((m) => MODULE_CONFIG[m]),
+    () => assignedModules.filter((module) => MODULE_CONFIG[module]),
     [assignedModules]
   );
 
   const quickActionKeys = useMemo(
-    () => assignedModules.filter((m) => QUICK_ACTIONS[m]),
+    () => assignedModules.filter((module) => QUICK_ACTIONS[module]),
     [assignedModules]
   );
 
@@ -52,18 +74,19 @@ export default function Dashboard() {
     [quickActionKeys]
   );
 
+  // Define all available modules with their routes and descriptions
   const allModules = {
     assets: { name: 'Assets', route: '/assets', description: 'Manage IT assets' },
     licenses: { name: 'Licenses', route: '/licenses', description: 'Manage software licenses' },
     users: { name: 'Users', route: '/users', description: 'Manage users' },
     roles: { name: 'Roles', route: '/roles', description: 'Manage roles and permissions' },
     reports: { name: 'Reports', route: '/reports', description: 'View reports and analytics' },
-    settings: { name: 'Settings', route: '/settings', description: 'System settings' },
+    settings: { name: 'Settings', route: '/settings', description: 'System settings' }
   };
 
   const accessibleModules = useMemo(() => {
     if (Array.isArray(modules) && modules.length > 0) {
-      return modules.map((m) => allModules[m]).filter(Boolean);
+      return modules.map((module) => allModules[module]).filter(Boolean);
     }
     return Object.values(allModules);
   }, [modules]);
@@ -91,22 +114,35 @@ export default function Dashboard() {
   // Fetch per-module data
   useEffect(() => {
     if (!admin || dataModuleKeys.length === 0) return;
+  useEffect(() => {
+    if (!admin) {
+      return;
+    }
+
+    if (dataModuleKeys.length === 0) {
+      setDashboardData({});
+      setError('');
+      setLoading(false);
+      return;
+    }
+
     let isActive = true;
     const start = performance.now();
 
     const fetchDashboardData = async () => {
       setLoading(true);
       setError('');
+
       const results = await Promise.allSettled(
-        dataModuleKeys.map(async (key) => {
-          const res = await axios.get(MODULE_CONFIG[key].endpoint);
-          return [key, res?.data?.data ?? []];
+        dataModuleKeys.map(async (moduleKey) => {
+          const response = await axios.get(MODULE_CONFIG[moduleKey].endpoint);
+          return [moduleKey, response?.data?.data ?? []];
         })
       );
 
       if (!isActive) return;
       const nextData = {};
-      const failed = [];
+      const failedModules = [];
 
       results.forEach((r, i) => {
         const key = dataModuleKeys[i];
@@ -114,13 +150,18 @@ export default function Dashboard() {
           const [, data] = r.value;
           nextData[key] = Array.isArray(data) ? data : [];
         } else {
-          nextData[key] = [];
-          failed.push(MODULE_CONFIG[key].label);
+          nextData[moduleKey] = [];
+          failedModules.push(MODULE_CONFIG[moduleKey].label);
         }
       });
 
       setDashboardData(nextData);
-      if (failed.length > 0) setError(`Failed to load: ${failed.join(', ')}`);
+      if (failedModules.length > 0) {
+        setError(`Failed to load: ${failedModules.join(', ')}`);
+      } else {
+        setError('');
+      }
+
       setLoading(false);
 
       const duration = performance.now() - start;
@@ -128,7 +169,10 @@ export default function Dashboard() {
     };
 
     fetchDashboardData();
-    return () => (isActive = false);
+
+    return () => {
+      isActive = false;
+    };
   }, [admin, dataModuleKeys]);
 
   if (!admin || loading) {
@@ -154,7 +198,6 @@ export default function Dashboard() {
       )}
 
       <div className="dashboard-content">
-        {/* Admin Info */}
         <div className="info-card">
           <h2>Admin Information</h2>
           <div className="info-grid">
@@ -177,7 +220,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Available Modules */}
         <div className="action-cards">
           <h2>Available Modules</h2>
           {accessibleModules.length === 0 ? (
@@ -191,8 +233,10 @@ export default function Dashboard() {
                   role="button"
                   tabIndex={0}
                   onClick={() => navigate(module.route)}
-                  onKeyUp={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') navigate(module.route);
+                  onKeyUp={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      navigate(module.route);
+                    }
                   }}
                 >
                   <h3>{module.name}</h3>
@@ -204,7 +248,6 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Quick Actions */}
         <div className="welcome-card">
           <h2>Quick Actions</h2>
           <div className="quick-actions">
@@ -212,7 +255,11 @@ export default function Dashboard() {
               <p className="no-actions">No quick actions available</p>
             ) : (
               quickActions.map(({ key, label, navigateTo }) => (
-                <button key={key} onClick={() => navigate(navigateTo)} className="action-button">
+                <button
+                  key={key}
+                  onClick={() => navigate(navigateTo)}
+                  className="action-button"
+                >
                   {label}
                 </button>
               ))
@@ -220,17 +267,16 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Dashboard Data */}
         <div className="dashboard-sections">
           <h2>Dashboard Data</h2>
           {dataModuleKeys.length === 0 ? (
             <p className="no-data">No modules assigned to your account yet.</p>
           ) : (
-            dataModuleKeys.map((key) => {
-              const { label } = MODULE_CONFIG[key];
-              const items = dashboardData[key] || [];
+            dataModuleKeys.map((moduleKey) => {
+              const { label } = MODULE_CONFIG[moduleKey];
+              const items = dashboardData[moduleKey] || [];
               return (
-                <div key={key} className="section">
+                <div key={moduleKey} className="section">
                   <h3>
                     {label} ({items.length})
                   </h3>
