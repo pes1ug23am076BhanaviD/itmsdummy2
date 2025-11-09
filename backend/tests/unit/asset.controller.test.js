@@ -171,31 +171,26 @@ describe('Asset Controller', () => {
 
   describe('getAssetsForUser', () => {
     test('should fetch assigned assets for a user via getEmployeeAssets wrapper', async () => {
-      const mockResult = {
-        success: true,
-        userId: 5,
-        assets: [
-          {
-            assetId: 2,
-            assetName: 'Laptop',
-            assetType: 'Hardware',
-            serialNumber: 'SN-123',
-            manufacturer: 'Brand',
-            model: 'Model',
-            status: 'active',
-            location: 'Office',
-            description: 'Issued laptop',
-            assignmentId: 10,
-            assignedDate: new Date(),
-            returnDate: null,
-            notes: 'notes'
-          }
-        ],
-        count: 1
-      };
+      const mockAssets = [
+        {
+          Assignment_ID: 10,
+          User_ID: 5,
+          Asset_ID: 2,
+          Assigned_Date: new Date(),
+          Return_Date: null,
+          Notes: 'notes',
+          Asset_Name: 'Laptop',
+          Asset_Type: 'Hardware',
+          Serial_Number: 'SN-123',
+          Manufacturer: 'Brand',
+          Model: 'Model',
+          Status: 'Active',
+          Location: 'Office',
+          Description: 'Issued laptop'
+        }
+      ];
 
-      const spy = jest.spyOn(assetController, 'getEmployeeAssets');
-      spy.mockResolvedValueOnce(mockResult);
+      pool.execute.mockResolvedValueOnce([mockAssets]);
 
       const result = await getAssetsForUser(pool, {
         userId: 5,
@@ -203,12 +198,10 @@ describe('Asset Controller', () => {
         username: 'employee'
       });
 
-      expect(spy).toHaveBeenCalledWith(pool, 5);
+      expect(pool.execute).toHaveBeenCalledWith(expect.any(String), [5]);
       expect(result.success).toBe(true);
       expect(result.count).toBe(1);
-      expect(result.assets).toEqual(mockResult.assets);
-
-      spy.mockRestore();
+      expect(result.assets[0].assetName).toBe('Laptop');
     });
 
     test('should throw error when userId is missing', async () => {
