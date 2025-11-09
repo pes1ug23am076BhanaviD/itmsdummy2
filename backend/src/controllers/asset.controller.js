@@ -191,7 +191,6 @@ async function assignAssetToEmployee(pool, assetId, userId, assignedBy, notes) {
   await pool.execute(
     'UPDATE Asset SET Status = ? WHERE Asset_ID = ?',
     ['Assigned', assetId]
-  );
 
   return {
     success: true,
@@ -228,4 +227,5 @@ module.exports = {
   assignAssetToEmployee,
   getAssetsForUser
 };
-
+  getAssetsForUser
+};

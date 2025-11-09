@@ -170,7 +170,7 @@ describe('Asset Controller', () => {
   });
 
   describe('getAssetsForUser', () => {
-    test('should fetch assigned assets for a user', async () => {
+    test('should fetch assigned assets for a user via getEmployeeAssets wrapper', async () => {
       const mockResult = {
         success: true,
         userId: 5,

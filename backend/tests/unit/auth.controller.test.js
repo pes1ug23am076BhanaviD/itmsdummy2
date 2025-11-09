@@ -1,4 +1,4 @@
-const { loginAdmin, getCurrentAdmin } = require('../../src/controllers/auth.controller');
+const { loginAdmin, getCurrentAdmin, loginUser, getCurrentUser } = require('../../src/controllers/auth.controller');
 const { hashPassword } = require('../../src/utils/auth');
 
 // Mock dependencies
@@ -246,6 +246,94 @@ describe('Auth Controller', () => {
       expect(result.admin).not.toHaveProperty('Password_Hash');
       expect(result.admin).not.toHaveProperty('password');
       expect(result.admin.modules).toEqual(['assets']);
+    });
+  });
+
+  describe('loginUser', () => {
+    test('should successfully login user with valid credentials and roles', async () => {
+      const hashedPassword = await hashPassword('employee123');
+      const mockUser = {
+        User_ID: 42,
+        Username: 'employee',
+        Password_Hash: hashedPassword,
+        Email: 'employee@example.com',
+        Full_Name: 'Employee User',
+        Department: 'IT'
+      };
+
+      const rolePermissions = {
+        modules: ['Assets', 'Reports'],
+        view_reports: true
+      };
+
+      mockExecute
+        .mockResolvedValueOnce([[mockUser]])
+        .mockResolvedValueOnce([[{
+          User_Role_ID: 5,
+          Role_ID: 3,
+          Role_Name: 'Employee',
+          Permissions: JSON.stringify(rolePermissions)
+        }]])
+        .mockResolvedValueOnce([{}]);
+
+      comparePassword.mockResolvedValue(true);
+      generateToken.mockReturnValue('mock-user-token');
+
+      const result = await loginUser(mockPool, 'employee', 'employee123');
+
+      expect(result.success).toBe(true);
+      expect(result.token).toBe('mock-user-token');
+      expect(result.user.id).toBe(42);
+      expect(result.user.username).toBe('employee');
+      expect(result.user.fullName).toBe('Employee User');
+      expect(result.user.modules).toEqual(['assets', 'reports']);
+      expect(result.user.permissions).toEqual({ ...rolePermissions, modules: ['assets', 'reports'] });
+      expect(result.user.roles).toEqual([{ id: 3, name: 'Employee' }]);
+    });
+
+    test('should throw error when credentials are invalid', async () => {
+      mockExecute.mockResolvedValueOnce([[]]);
+
+      await expect(loginUser(mockPool, 'ghost', 'password')).rejects.toThrow('Invalid username or password');
+    });
+  });
+
+  describe('getCurrentUser', () => {
+    test('should return user profile with modules and roles', async () => {
+      const mockUser = {
+        User_ID: 7,
+        Username: 'technician',
+        Email: 'tech@example.com',
+        Full_Name: 'Tech User',
+        Department: 'Operations'
+      };
+
+      const rolePermissions = {
+        modules: ['Assets'],
+        manage_infrastructure: true
+      };
+
+      mockExecute
+        .mockResolvedValueOnce([[mockUser]])
+        .mockResolvedValueOnce([[{
+          User_Role_ID: 9,
+          Role_ID: 4,
+          Role_Name: 'Technician',
+          Permissions: JSON.stringify(rolePermissions)
+        }]]);
+
+      const result = await getCurrentUser(mockPool, 7);
+
+      expect(result.authenticated).toBe(true);
+      expect(result.user.id).toBe(7);
+      expect(result.user.username).toBe('technician');
+      expect(result.user.modules).toEqual(['assets']);
+      expect(result.user.roles).toEqual([{ id: 4, name: 'Technician' }]);
+    });
+
+    test('should throw error if user ID is invalid', async () => {
+      await expect(getCurrentUser(mockPool, null)).rejects.toThrow('Valid user ID is required');
+      await expect(getCurrentUser(mockPool, '1')).rejects.toThrow('Valid user ID is required');
     });
   });
 });

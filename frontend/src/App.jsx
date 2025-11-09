@@ -37,6 +37,7 @@ function AppRoutes() {
 
   return (
     <Routes>
+      {/* Admin Routes */}
       <Route
         path="/login"
         element={adminAuth ? <Navigate to="/dashboard" replace /> : <Login />}
@@ -58,6 +59,7 @@ function AppRoutes() {
         }
       />
 
+      {/* Employee Routes */}
       <Route
         path="/employee/login"
         element={employeeAuth ? <Navigate to="/employee/dashboard" replace /> : <EmployeeLogin />}
@@ -83,6 +85,7 @@ function AppRoutes() {
         }
       />
 
+      {/* Root redirect */}
       <Route
         path="/"
         element={<Navigate to={adminAuth ? '/dashboard' : '/login'} replace />}
@@ -106,4 +109,3 @@ function App() {
 }
 
 export default App;
-

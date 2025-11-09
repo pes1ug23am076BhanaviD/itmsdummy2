@@ -3,7 +3,7 @@ import employeeClient from './employeeAuthService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
-// Create axios instance for asset API calls
+// axios client shared by admin + legacy endpoints
 const assetApiClient = axios.create({
   baseURL: API_URL,
   headers: {
@@ -11,7 +11,6 @@ const assetApiClient = axios.create({
   },
 });
 
-// Add token to requests (check both admin and employee tokens)
 assetApiClient.interceptors.request.use(
   (config) => {
     const adminToken = localStorage.getItem('token');
@@ -22,12 +21,9 @@ assetApiClient.interceptors.request.use(
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Handle 401 errors
 assetApiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -53,9 +49,7 @@ export async function getMyAssets() {
     const response = await assetApiClient.get('/assets/my-assets');
     return response.data;
   } catch (error) {
-    throw new Error(
-      error.response?.data?.error || error.message || 'Failed to fetch assets'
-    );
+    throw new Error(error.response?.data?.error || error.message || 'Failed to fetch assets');
   }
 }
 
@@ -64,9 +58,7 @@ export async function getAllAssets() {
     const response = await assetApiClient.get('/assets');
     return response.data;
   } catch (error) {
-    throw new Error(
-      error.response?.data?.error || error.message || 'Failed to fetch assets'
-    );
+    throw new Error(error.response?.data?.error || error.message || 'Failed to fetch assets');
   }
 }
 
@@ -75,9 +67,7 @@ export async function createAsset(assetData) {
     const response = await assetApiClient.post('/assets', assetData);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error.response?.data?.error || error.message || 'Failed to create asset'
-    );
+    throw new Error(error.response?.data?.error || error.message || 'Failed to create asset');
   }
 }
 
@@ -90,12 +80,11 @@ export async function assignAssetToEmployee(assetId, userId, notes) {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error.response?.data?.error || error.message || 'Failed to assign asset'
-    );
+    throw new Error(error.response?.data?.error || error.message || 'Failed to assign asset');
   }
 }
 
+// employee-facing client (new microservice)
 export async function getAssignedAssets() {
   try {
     const response = await employeeClient.get('/assets/my');
@@ -104,4 +93,3 @@ export async function getAssignedAssets() {
     throw new Error(error.response?.data?.error || error.message || 'Failed to load assets');
   }
 }
-
