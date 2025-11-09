@@ -66,10 +66,10 @@ router.post('/user/login', async (req, res) => {
       return res.status(401).json({ error: error.message });
     }
 
-    const errorMessage = process.env.NODE_ENV === 'production'
+    const errorMessage = process.env.NODE_ENV === 'production' 
       ? 'Internal server error during login'
       : error.message || 'Internal server error during login';
-
+    
     res.status(500).json({ error: errorMessage });
   }
 });
