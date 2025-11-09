@@ -9,6 +9,7 @@ import os
 # Import database and models
 from . import db
 from .models import Asset, SoftwareLicense, AssetMetric, AlertThreshold, AlertHistory
+from .notifications import generate_notifications
 
 feature/6.1-monitor-backup-logs
 # --- Blueprint Definition ---
@@ -405,3 +406,15 @@ def get_asset_metrics(asset_id):
     } for m in metrics]
 
     return jsonify({"asset_id": asset_id, "history": metric_list}), 200
+
+
+@asset_bp.route("/notifications", methods=["GET"])
+def get_notifications():
+    backup_dir = app.config.get("BACKUP_DIR", "backup_logs")
+    notification_summary = generate_notifications(app, backup_dir=backup_dir)
+
+    status = 200
+    if notification_summary["count"] == 0:
+        notification_summary["message"] = "No notifications at this time."
+
+    return jsonify(notification_summary), status
