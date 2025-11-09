@@ -51,6 +51,16 @@
   gap: 24px;
 }
 
+.dashboard-alert {
+  background: #ffe5e5;
+  color: #b00020;
+  padding: 16px 24px;
+  border-radius: 8px;
+  border: 1px solid #f5c2c7;
+  margin-bottom: 24px;
+  font-size: 15px;
+}
+
 .info-card,
 .welcome-card {
   background: white;
@@ -124,6 +134,12 @@
   margin-top: 20px;
 }
 
+.no-actions {
+  color: #666;
+  font-size: 14px;
+  margin: 4px 0;
+}
+
 .action-button {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
@@ -141,6 +157,7 @@
   box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
 }
 
+feature/8.1-dashboard
 .system-overview-section {
   margin-top: 2rem;
 }
@@ -196,4 +213,98 @@
 .error-text {
   text-align: center;
   color: #666;
+
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  margin-top: 20px;
+}
+
+.action-cards h2 {
+  color: #333;
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.no-modules {
+  text-align: center;
+  color: #999;
+  padding: 40px;
+  font-size: 16px;
+  background: #f9f9f9;
+  border-radius: 8px;
+}
+
+.asset-details {
+  margin-top: 12px;
+}
+
+.asset-details p {
+  margin: 8px 0;
+  font-size: 14px;
+  color: #666;
+}
+
+.asset-details strong {
+  color: #333;
+  margin-right: 8px;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e3f2fd;
+  color: #1976d2;
+}
+
+.status-badge.Assigned {
+  background: #e8f5e9;
+  color: #388e3c;
+}
+
+.status-badge.Maintenance {
+  background: #fff3e0;
+  color: #f57c00;
+}
+
+.status-badge.Retired {
+  background: #fce4ec;
+  color: #c2185b;
+}
+
+.dashboard-sections {
+  background: white;
+  padding: 32px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dashboard-sections h2 {
+  margin: 0;
+  color: #333;
+}
+
+.section {
+  background: #f9fbff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.section h3 {
+  margin: 0;
+  color: #333;
+}
+
+.no-data {
+  color: #666;
+  font-size: 14px;
+ main
 }

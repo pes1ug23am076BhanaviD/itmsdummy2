@@ -1,6 +1,6 @@
 import React from "react";
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import './Login.css';
 
@@ -20,8 +20,7 @@ export default function Login() {
     try {
       const response = await login(username, password);
       console.log('Login successful:', response);
-      
-      // Ensure state is updated before navigation
+
       setTimeout(() => {
         navigate('/dashboard', { replace: true });
       }, 150);
@@ -76,9 +75,15 @@ export default function Login() {
 
         <div className="login-footer">
           <p>Default: admin / admin123</p>
+          <p>
+            Employee?
+            {' '}
+            <Link to="/employee/login">Access employee portal</Link>
+            {' '}|{' '}
+            <Link to="/employee/register">Register</Link>
+          </p>
         </div>
       </div>
     </div>
   );
 }
-

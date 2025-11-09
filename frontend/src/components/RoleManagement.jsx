@@ -27,8 +27,8 @@ export default function RoleManagement() {
   });
 
   const [assignment, setAssignment] = useState({
-    employeeId: "",
-    roleId: "",
+    employeeId: '',
+    roleId: ''
   });
 
   const [foundUser, setFoundUser] = useState(null);
@@ -52,20 +52,20 @@ export default function RoleManagement() {
   };
 
   const handleSearchEmployee = async () => {
-    if (!assignment.employeeId || assignment.employeeId.trim() === "") {
-      setError("Please enter an employee ID");
+    if (!assignment.employeeId || assignment.employeeId.trim() === '') {
+      setError('Please enter an employee ID');
       setFoundUser(null);
       return;
     }
 
     try {
       setSearching(true);
-      setError("");
+      setError('');
       const result = await findUserByEmployeeId(assignment.employeeId.trim());
       setFoundUser(result.user);
       setSuccess(`User found: ${result.user.fullName}`);
     } catch (err) {
-      setError(err.message || "User not found");
+      setError(err.message || 'User not found');
       setFoundUser(null);
     } finally {
       setSearching(false);
@@ -107,12 +107,12 @@ export default function RoleManagement() {
     setSuccess("");
 
     if (!foundUser) {
-      setError("Please search and find a user by employee ID first");
+      setError('Please search and find a user by employee ID first');
       return;
     }
 
     if (!assignment.roleId) {
-      setError("Please select a role");
+      setError('Please select a role');
       return;
     }
 
@@ -123,10 +123,10 @@ export default function RoleManagement() {
         assignment.employeeId
       );
       setSuccess(`Role assigned successfully to ${foundUser.fullName}!`);
-      setAssignment({ employeeId: "", roleId: "" });
+      setAssignment({ employeeId: '', roleId: '' });
       setFoundUser(null);
     } catch (err) {
-      setError(err.message || "Failed to assign role");
+      setError(err.message || 'Failed to assign role');
     }
   };
 
@@ -271,7 +271,7 @@ export default function RoleManagement() {
             <form onSubmit={handleAssignRole} className="role-form">
               <div className="form-group">
                 <label htmlFor="employeeId">Employee ID *</label>
-                <div style={{ display: "flex", gap: "8px" }}>
+                <div style={{ display: 'flex', gap: '8px' }}>
                   <input
                     type="text"
                     id="employeeId"
@@ -279,11 +279,11 @@ export default function RoleManagement() {
                     onChange={(e) => {
                       setAssignment({ ...assignment, employeeId: e.target.value });
                       setFoundUser(null);
-                      setError("");
+                      setError('');
                     }}
-                    onKeyPress={(e) => {
+                    onKeyDown={(e) => {
                       if (
-                        e.key === "Enter" &&
+                        e.key === 'Enter' &&
                         !searching &&
                         assignment.employeeId.trim()
                       ) {
@@ -301,36 +301,23 @@ export default function RoleManagement() {
                     disabled={searching || !assignment.employeeId.trim()}
                     className="search-button"
                   >
-                    {searching ? "Searching..." : "Search"}
+                    {searching ? 'Searching...' : 'Search'}
                   </button>
                 </div>
                 {foundUser && (
-                  <div
-                    className="user-info-card"
-                    style={{
-                      marginTop: "12px",
-                      padding: "12px",
-                      background: "#f0f7ff",
-                      border: "1px solid #4a90e2",
-                      borderRadius: "6px",
-                    }}
-                  >
-                    <h4 style={{ margin: "0 0 8px 0", color: "#333" }}>
-                      User Found:
-                    </h4>
-                    <p style={{ margin: "4px 0", color: "#666" }}>
-                      <strong>Name:</strong> {foundUser.fullName}
-                    </p>
-                    <p style={{ margin: "4px 0", color: "#666" }}>
-                      <strong>Username:</strong> {foundUser.username}
-                    </p>
-                    <p style={{ margin: "4px 0", color: "#666" }}>
-                      <strong>Email:</strong> {foundUser.email}
-                    </p>
+                  <div className="user-info-card" style={{
+                    marginTop: '12px',
+                    padding: '12px',
+                    background: '#f0f7ff',
+                    border: '1px solid #4a90e2',
+                    borderRadius: '6px'
+                  }}>
+                    <h4 style={{ margin: '0 0 8px 0', color: '#333' }}>User Found:</h4>
+                    <p style={{ margin: '4px 0', color: '#666' }}><strong>Name:</strong> {foundUser.fullName}</p>
+                    <p style={{ margin: '4px 0', color: '#666' }}><strong>Username:</strong> {foundUser.username}</p>
+                    <p style={{ margin: '4px 0', color: '#666' }}><strong>Email:</strong> {foundUser.email}</p>
                     {foundUser.department && (
-                      <p style={{ margin: "4px 0", color: "#666" }}>
-                        <strong>Department:</strong> {foundUser.department}
-                      </p>
+                      <p style={{ margin: '4px 0', color: '#666' }}><strong>Department:</strong> {foundUser.department}</p>
                     )}
                   </div>
                 )}
@@ -356,13 +343,13 @@ export default function RoleManagement() {
                 </select>
               </div>
 
-              <button
-                type="submit"
-                className="submit-button"
-                disabled={!foundUser || !assignment.roleId}
-              >
-                Assign Role
-              </button>
+               <button
+                 type="submit"
+                 className="submit-button"
+                 disabled={!foundUser || !assignment.roleId}
+               >
+                 Assign Role
+               </button>
             </form>
           </div>
         </div>
