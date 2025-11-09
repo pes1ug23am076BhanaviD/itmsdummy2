@@ -15,37 +15,22 @@ const MODULE_CONFIG = {
 
 const QUICK_ACTIONS = {
   roles: { label: 'Manage Roles', navigateTo: '/roles' },
-  assets: {
-    label: 'Assets',
-    endpoint: '/api/dashboard/assets'
-  },
-  licenses: {
-    label: 'Licenses',
-    endpoint: '/api/dashboard/licenses'
-  },
-  monitoring: {
-    label: 'Monitoring',
-    endpoint: '/api/dashboard/monitoring'
-  },
-  reports: {
-    label: 'Reports',
-    endpoint: '/api/dashboard/reports'
-  }
 };
 
 export default function Dashboard() {
   const { admin, modules, logout } = useAuth();
   const navigate = useNavigate();
   const [dashboardData, setDashboardData] = useState({});
+  const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   const assignedModules = useMemo(() => {
-    const modules = Array.isArray(admin?.modules) ? admin.modules : null;
-    if (modules && modules.length > 0) {
-      const normalized = modules
-        .filter((module) => typeof module === 'string')
-        .map((module) => module.trim().toLowerCase());
+    const modulesArr = Array.isArray(admin?.modules) ? admin.modules : null;
+    if (modulesArr && modulesArr.length > 0) {
+      const normalized = modulesArr
+        .filter((m) => typeof m === 'string')
+        .map((m) => m.trim().toLowerCase());
       const unique = [...new Set(normalized)];
       return unique.length > 0 ? unique : DEFAULT_MODULES;
     }
@@ -53,12 +38,12 @@ export default function Dashboard() {
   }, [admin?.modules]);
 
   const dataModuleKeys = useMemo(
-    () => assignedModules.filter((module) => MODULE_CONFIG[module]),
+    () => assignedModules.filter((m) => MODULE_CONFIG[m]),
     [assignedModules]
   );
 
   const quickActionKeys = useMemo(
-    () => assignedModules.filter((module) => QUICK_ACTIONS[module]),
+    () => assignedModules.filter((m) => QUICK_ACTIONS[m]),
     [assignedModules]
   );
 
@@ -67,19 +52,18 @@ export default function Dashboard() {
     [quickActionKeys]
   );
 
-  // Define all available modules with their routes and descriptions
   const allModules = {
     assets: { name: 'Assets', route: '/assets', description: 'Manage IT assets' },
     licenses: { name: 'Licenses', route: '/licenses', description: 'Manage software licenses' },
     users: { name: 'Users', route: '/users', description: 'Manage users' },
     roles: { name: 'Roles', route: '/roles', description: 'Manage roles and permissions' },
     reports: { name: 'Reports', route: '/reports', description: 'View reports and analytics' },
-    settings: { name: 'Settings', route: '/settings', description: 'System settings' }
+    settings: { name: 'Settings', route: '/settings', description: 'System settings' },
   };
 
   const accessibleModules = useMemo(() => {
     if (Array.isArray(modules) && modules.length > 0) {
-      return modules.map((module) => allModules[module]).filter(Boolean);
+      return modules.map((m) => allModules[m]).filter(Boolean);
     }
     return Object.values(allModules);
   }, [modules]);
@@ -107,35 +91,22 @@ export default function Dashboard() {
   // Fetch per-module data
   useEffect(() => {
     if (!admin || dataModuleKeys.length === 0) return;
-  useEffect(() => {
-    if (!admin) {
-      return;
-    }
-
-    if (dataModuleKeys.length === 0) {
-      setDashboardData({});
-      setError('');
-      setLoading(false);
-      return;
-    }
-
     let isActive = true;
     const start = performance.now();
 
     const fetchDashboardData = async () => {
       setLoading(true);
       setError('');
-
       const results = await Promise.allSettled(
-        dataModuleKeys.map(async (moduleKey) => {
-          const response = await axios.get(MODULE_CONFIG[moduleKey].endpoint);
-          return [moduleKey, response?.data?.data ?? []];
+        dataModuleKeys.map(async (key) => {
+          const res = await axios.get(MODULE_CONFIG[key].endpoint);
+          return [key, res?.data?.data ?? []];
         })
       );
 
       if (!isActive) return;
       const nextData = {};
-      const failedModules = [];
+      const failed = [];
 
       results.forEach((r, i) => {
         const key = dataModuleKeys[i];
@@ -143,26 +114,19 @@ export default function Dashboard() {
           const [, data] = r.value;
           nextData[key] = Array.isArray(data) ? data : [];
         } else {
-          nextData[moduleKey] = [];
-          failedModules.push(MODULE_CONFIG[moduleKey].label);
+          nextData[key] = [];
+          failed.push(MODULE_CONFIG[key].label);
         }
       });
 
       setDashboardData(nextData);
-      if (failedModules.length > 0) {
-        setError(`Failed to load: ${failedModules.join(', ')}`);
-      } else {
-        setError('');
-      }
-
+      if (failed.length > 0) setError(`Failed to load: ${failed.join(', ')}`);
       setLoading(false);
-
       const duration = performance.now() - start;
       console.log(`Dashboard loaded in ${duration.toFixed(2)}ms`);
     };
 
     fetchDashboardData();
-
     return () => {
       isActive = false;
     };
@@ -191,6 +155,7 @@ export default function Dashboard() {
       )}
 
       <div className="dashboard-content">
+        {/* Admin Info */}
         <div className="info-card">
           <h2>Admin Information</h2>
           <div className="info-grid">
@@ -213,6 +178,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Available Modules */}
         <div className="action-cards">
           <h2>Available Modules</h2>
           {accessibleModules.length === 0 ? (
@@ -226,10 +192,8 @@ export default function Dashboard() {
                   role="button"
                   tabIndex={0}
                   onClick={() => navigate(module.route)}
-                  onKeyUp={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      navigate(module.route);
-                    }
+                  onKeyUp={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') navigate(module.route);
                   }}
                 >
                   <h3>{module.name}</h3>
@@ -241,6 +205,7 @@ export default function Dashboard() {
           )}
         </div>
 
+        {/* Quick Actions */}
         <div className="welcome-card">
           <h2>Quick Actions</h2>
           <div className="quick-actions">
@@ -248,11 +213,7 @@ export default function Dashboard() {
               <p className="no-actions">No quick actions available</p>
             ) : (
               quickActions.map(({ key, label, navigateTo }) => (
-                <button
-                  key={key}
-                  onClick={() => navigate(navigateTo)}
-                  className="action-button"
-                >
+                <button key={key} onClick={() => navigate(navigateTo)} className="action-button">
                   {label}
                 </button>
               ))
@@ -260,6 +221,7 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Dashboard Data */}
         <div className="dashboard-sections">
           <h2>Dashboard Data</h2>
           {dataModuleKeys.length === 0 ? (
@@ -273,71 +235,78 @@ export default function Dashboard() {
                   <h3>
                     {label} ({items.length})
                   </h3>
+                  {items.length > 0 && (
+                    <ul>
+                      {items.slice(0, 3).map((item, index) => (
+                        <li key={index}>{JSON.stringify(item)}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               );
             })
           )}
         </div>
-      </div>
 
-      {/* System Overview Section */}
-      {overview && (
-        <div className="system-overview-section">
-          <h2 className="overview-title">📊 System Overview</h2>
-          <div className="overview-grid">
-            <div className="overview-card blue">
-              <h3>Assets</h3>
-              <p>Total: {overview.assets.total}</p>
-              <p>Assigned: {overview.assets.assigned}</p>
-              <p>Expiring Soon: {overview.assets.expiring_soon}</p>
-            </div>
+        {/* System Overview Section */}
+        {overview && (
+          <div className="system-overview-section">
+            <h2 className="overview-title">📊 System Overview</h2>
+            <div className="overview-grid">
+              <div className="overview-card blue">
+                <h3>Assets</h3>
+                <p>Total: {overview.assets.total}</p>
+                <p>Assigned: {overview.assets.assigned}</p>
+                <p>Expiring Soon: {overview.assets.expiring_soon}</p>
+              </div>
 
-            <div className="overview-card green">
-              <h3>Licenses</h3>
-              <p>Total: {overview.licenses.total}</p>
-              <p>Expiring Soon: {overview.licenses.expiring_soon}</p>
-            </div>
+              <div className="overview-card green">
+                <h3>Licenses</h3>
+                <p>Total: {overview.licenses.total}</p>
+                <p>Expiring Soon: {overview.licenses.expiring_soon}</p>
+              </div>
 
-            <div
-              className={`overview-card ${
-                overview.backups.last_status === 'Failed'
-                  ? 'red'
-                  : overview.backups.last_status === 'No backups found'
-                  ? 'gray'
-                  : 'purple'
-              }`}
-            >
-              <h3>Backups</h3>
-              <p>Last: {overview.backups.last_backup || 'None'}</p>
-              <p>Status: {overview.backups.last_status}</p>
-              <p>Time: {overview.backups.last_modified || '—'}</p>
-            </div>
+              <div
+                className={`overview-card ${
+                  overview.backups.last_status === 'Failed'
+                    ? 'red'
+                    : overview.backups.last_status === 'No backups found'
+                    ? 'gray'
+                    : 'purple'
+                }`}
+              >
+                <h3>Backups</h3>
+                <p>Last: {overview.backups.last_backup || 'None'}</p>
+                <p>Status: {overview.backups.last_status}</p>
+                <p>Time: {overview.backups.last_modified || '—'}</p>
+              </div>
 
-            <div className="overview-card orange">
-              <h3>Metrics</h3>
-              <p>CPU Usage: {overview.metrics.avg_cpu_usage}</p>
-              <p>Memory Usage: {overview.metrics.avg_memory_usage}</p>
+              <div className="overview-card orange">
+                <h3>Metrics</h3>
+                <p>CPU Usage: {overview.metrics.avg_cpu_usage}</p>
+                <p>Memory Usage: {overview.metrics.avg_memory_usage}</p>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* --- Export Reports Section --- */}
-      <div className="report-download-section">
-        <h2 className="overview-title">📄 Export Reports</h2>
-        <div className="quick-actions">
-          <button
-            onClick={() => window.open('http://127.0.0.1:5000/api/reports/export?format=csv')}
-            className="action-button"
-          >
-            Download CSV
-          </button>
-          <button
-            onClick={() => window.open('http://127.0.0.1:5000/api/reports/export?format=pdf')}
-            className="action-button"
-          >
-            Download PDF
-          </button>
+        {/* --- Export Reports Section --- */}
+        <div className="report-download-section">
+          <h2 className="overview-title">📄 Export Reports</h2>
+          <div className="quick-actions">
+            <button
+              onClick={() => window.open('http://127.0.0.1:5000/api/reports/export?format=csv')}
+              className="action-button"
+            >
+              Download CSV
+            </button>
+            <button
+              onClick={() => window.open('http://127.0.0.1:5000/api/reports/export?format=pdf')}
+              className="action-button"
+            >
+              Download PDF
+            </button>
+          </div>
         </div>
       </div>
     </div>
